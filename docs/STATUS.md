@@ -68,7 +68,7 @@ UI は WebView2 の CDP（`MDVIEW_REMOTE_DEBUG_PORT`）と実マウス/キー操
 | A27 | テキストファイルの折り返し / 横スクロール切り替え | ✅ | 設定 > Wrap text files（既定オン）、`Alt+Z`、ステータスバーのボタン（テキストのタブのときだけ表示、オンで強調）。全タブ共通で保存。折り返さないときは文書全体が横スクロールし、本文幅の上限は外れ、行番号は左端に固定。切り替え時は先頭に見えている行を保つ。検索・`Ng` は画面外なら横にもスクロール、`h` / `l` で文書を横スクロール |
 | A28 | 設定ダイアログをタブで整理（Appearance / Behaviour） | ✅ | 左右キーでタブ移動。タブを切り替えてもダイアログの大きさは変わらない。最後に開いたタブを（アプリ実行中）記憶 |
 | A29 | ファイルを新しいウィンドウで開く設定 | ✅ | 設定 > Behaviour > Open files in a new window（既定オフ）。D&D・開くダイアログ・最近使ったファイル・コマンドライン（2 回目以降の起動）・文書内リンクで開いたファイルを、まとめて 1 つの新しいウィンドウで開く。タブのない空のウィンドウはそのまま使う。同じウィンドウで既に開いているファイルはそのタブを表示。サイドバー（FILES / SEARCH）と Ctrl+クリック・中クリックのリンクは今のウィンドウ |
-| A30 | 設定ダイアログに About タブ | ✅ | アプリ名・版数・説明・著作権表記は build/config.yml（埋め込み、App.About）から表示。GitHub リポジトリーの URL（クリックで既定のブラウザ。OpenURL 経由）。版数・著作権を変えるときは config.yml を直して `wails3 task common:update:build-assets`、LICENSE の年は手で直す（go test がずれを検出） |
+| A30 | 設定ダイアログに About タブ | ✅ | アプリ名・説明・著作権表記は build/config.yml（埋め込み、App.About）から表示。版数はビルドしたコミットの git タグ（Taskfile が `git describe --tags --always --dirty` を -X main.version で埋め込む。ldflags なしの go build では Go が git から決めた版数、取れなければ dev）。GitHub リポジトリーの URL（クリックで既定のブラウザ。OpenURL 経由）。版数・著作権を変えるときは config.yml を直して `wails3 task common:update:build-assets`、LICENSE の年は手で直す（go test がずれを検出） |
 | A25 | 文字コード自動判別（Markdown・テキスト共通） | ✅ | BOM（UTF-8 / UTF-16）→ UTF-8 → それ以外は Shift_JIS（CP932）。NUL を含むファイルと 32 MB 超は開かない。全ファイル検索も変換後の文字列で検索 |
 
 前提: Go + Wails v3 / Windows・macOS・Linux（UI 実機確認は Windows のみ）

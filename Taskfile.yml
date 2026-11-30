@@ -9,6 +9,10 @@ vars:
   # by `wails3 build GOOS=...` (or the GOOS env var) for cross-compilation. The
   # tasks below dispatch to the matching platform Taskfile via this variable.
   GOOS: '{{.GOOS | default OS}}'
+  # Version shown in About: the git tag of the built commit (v1.7.1, or
+  # v1.7.1-3-gabc1234[-dirty] after it). Embedded with -X main.version.
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
 
 includes:
   common: ./build/Taskfile.yml

@@ -17,6 +17,19 @@ func TestAboutFromConfig(t *testing.T) {
 	}
 }
 
+func TestAppVersion(t *testing.T) {
+	old := version
+	defer func() { version = old }()
+	version = "v1.2.3"
+	if got := (&App{}).About().Version; got != "v1.2.3" {
+		t.Errorf("About().Version = %q, want the build-time version", got)
+	}
+	version = ""
+	if got := appVersion(); got == "" {
+		t.Error("appVersion must not be empty without a build-time version")
+	}
+}
+
 // The platform files are generated from build/config.yml; this catches a
 // version or copyright changed in one place only. Regenerate them with
 // `wails3 task common:update:build-assets`.
