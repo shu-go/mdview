@@ -23,7 +23,8 @@ var KindTextBlock = ast.NewNodeKind("TextBlock")
 
 type textBlock struct {
 	ast.BaseBlock
-	cont bool // continues the previous block's paragraph (a chunk cut)
+	cont  bool // continues the previous block's paragraph (a chunk cut)
+	blank bool // a run of blank lines between paragraphs
 }
 
 func (n *textBlock) Kind() ast.NodeKind            { return KindTextBlock }
@@ -51,6 +52,9 @@ func renderTextBlock(w util.BufWriter, source []byte, node ast.Node, entering bo
 	class := "mdv-text-block"
 	if node.(*textBlock).cont {
 		class += " mdv-text-block-cont"
+	}
+	if node.(*textBlock).blank {
+		class += " mdv-text-blank"
 	}
 	_, _ = w.WriteString(`<p class="` + class + `"` + lineAttribute(node) + `>`)
 	// Each line carries its number in data-line; the stylesheet shows it
@@ -126,7 +130,10 @@ func cutAfter(v []byte) bool {
 	return h.Sum32()&textChunkMask == 0
 }
 
-// parseText builds the block tree of a plain text document.
+// parseText builds the block tree of a plain text document. Blank lines are
+// kept as blocks of their own (one per run), so every line is shown with its
+// number and the spacing matches the file; adding or removing blank lines
+// changes only that block.
 func parseText(source []byte) *parsed {
 	doc := ast.NewDocument()
 	var cur *textBlock
@@ -139,21 +146,27 @@ func parseText(source []byte) *parsed {
 		cur, count = nil, 0
 	}
 	for _, l := range splitLines(source) {
-		if l.blank {
+		if cur != nil && cur.blank != l.blank {
 			flush()
+		}
+		if l.blank {
 			cut = false
-			continue
 		}
 		if cur == nil {
-			cur = &textBlock{cont: cut}
+			cur = &textBlock{cont: cut && !l.blank, blank: l.blank}
 			cut = false
 			cur.SetAttributeString("data-line", []byte(strconv.Itoa(l.line)))
 		}
 		ln := &textLineNode{}
 		ln.SetAttributeString("data-line", []byte(strconv.Itoa(l.line)))
 		ln.AppendChild(ln, ast.NewTextSegment(l.seg))
-		linkifyChildren(ln, source)
+		if !l.blank {
+			linkifyChildren(ln, source)
+		}
 		cur.AppendChild(cur, ln)
+		if l.blank {
+			continue // a run of blank lines is never cut
+		}
 		count++
 		if count >= textChunkMax || (count >= textChunkMin && cutAfter(l.seg.Value(source))) {
 			flush()

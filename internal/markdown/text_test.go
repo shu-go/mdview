@@ -13,12 +13,30 @@ func TestRenderTextBlocks(t *testing.T) {
 		return fmt.Sprintf(`<span class="mdv-text-line" data-line="%d">%s`+"\n</span>", n, s)
 	}
 	want := `<p class="mdv-text-block" data-line="1">` + line(1, "first line") + line(2, "  indented &lt;b&gt;&amp;amp;") + "</p>\n" +
+		`<p class="mdv-text-block mdv-text-blank" data-line="3">` + line(3, "") + line(4, "") + "</p>\n" +
 		`<p class="mdv-text-block" data-line="5">` + line(5, "second # not a heading") + line(6, "*not em*") + "</p>\n"
 	if r.HTML != want {
 		t.Errorf("got\n%s\nwant\n%s", r.HTML, want)
 	}
 	if len(r.Headings) != 0 || r.Changes != 0 {
 		t.Errorf("headings %v changes %d", r.Headings, r.Changes)
+	}
+}
+
+func TestRenderTextBlankLines(t *testing.T) {
+	// leading, whitespace-only and trailing blank lines all keep their number
+	r := RenderText([]byte("\na\n  \n\nb\n\n"))
+	for n := 1; n <= 6; n++ {
+		if !strings.Contains(r.HTML, fmt.Sprintf(`<span class="mdv-text-line" data-line="%d">`, n)) {
+			t.Errorf("line %d missing:\n%s", n, r.HTML)
+		}
+	}
+	if got := strings.Count(r.HTML, "mdv-text-blank"); got != 3 {
+		t.Errorf("blank runs = %d, want 3 (before a, between, after b):\n%s", got, r.HTML)
+	}
+	// a blank line ends a chunk run: the paragraph after it is not a continuation
+	if strings.Contains(r.HTML, "mdv-text-block-cont") {
+		t.Errorf("no continuation expected:\n%s", r.HTML)
 	}
 }
 
@@ -61,8 +79,14 @@ func TestRenderTextDiff(t *testing.T) {
 		t.Errorf("one changed chunk expected: changes=%d\n%s", r.Changes, r.HTML)
 	}
 	r = RenderTextDiff([]byte("a\n\nb\n"), []byte("a\n\nb\n\nc\n"))
-	if r.Changes != 1 || !strings.Contains(r.HTML, `<div class="mdv-diff-ins">`+"\n"+`<p class="mdv-text-block" data-line="5"><span class="mdv-text-line" data-line="5">c`) {
-		t.Errorf("appended block:\n%s", r.HTML)
+	if r.Changes != 1 || !strings.Contains(r.HTML, `<p class="mdv-text-block" data-line="5"><span class="mdv-text-line" data-line="5">c`) ||
+		!strings.Contains(r.HTML, `<div class="mdv-diff-ins">`+"\n"+`<p class="mdv-text-block mdv-text-blank" data-line="4">`) {
+		t.Errorf("appended blank line and block:\n%s", r.HTML)
+	}
+	// an added blank line is a change of the blank run only
+	r = RenderTextDiff([]byte("a\n\nb\n"), []byte("a\n\n\nb\n"))
+	if r.Changes != 1 || strings.Count(r.HTML, "mdv-diff-ins") != 1 || !strings.Contains(r.HTML, `<span class="mdv-text-line" data-line="4">b`) {
+		t.Errorf("added blank line:\n%s", r.HTML)
 	}
 	// line numbers shift after an inserted line, but only the paragraph with
 	// the new line is changed

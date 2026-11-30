@@ -118,7 +118,9 @@
    - Top-level blocks carry data-line="N" (source line).
    - Plain text file (any file other than .md / .markdown):
      .mdv-content.is-text > p.mdv-text-block (one paragraph; long ones are cut
-     into chunks, the following chunks also have .mdv-text-block-cont)
+     into chunks, the following chunks also have .mdv-text-block-cont; a run
+     of blank lines is a block of its own with .mdv-text-blank, so every line
+     has its number and blocks have no margin)
      > span.mdv-text-line[data-line="N"] (one line, white-space: pre-wrap;
      http(s) URLs as <a>). The line number is .mdv-text-line::before
      (content: attr(data-line)) in a column --mdv-text-gutter wide (set to the

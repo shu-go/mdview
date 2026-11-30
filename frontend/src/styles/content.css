@@ -222,18 +222,15 @@
 }
 
 /* plain text file: paragraphs (and chunks of long ones) as blocks of lines */
+/* no margin: blank lines are blocks of their own (.mdv-text-blank) and give
+   the spacing, line for line as in the file */
 .mdv-content p.mdv-text-block {
-  margin: 1em 0 0;
+  margin: 0;
   font-family: var(--mdv-font-text);
   font-size: var(--mdv-text-font-scale);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   tab-size: 4;
-}
-
-/* a chunk continuing the same paragraph (no blank line before it) */
-.mdv-content p.mdv-text-block-cont {
-  margin-top: 0;
 }
 
 /* one line; its number (data-line) is drawn in a column on the left, so it
