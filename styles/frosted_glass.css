@@ -67,6 +67,9 @@
 
   --pele-surface: rgba(255, 255, 255, 0.65);
   --pele-surface-alt: rgba(230, 238, 248, 0.70);
+  /* an opaque colour close to the document sheet, for small boxes that must
+     hide what is behind them (diagram edge labels) */
+  --glass-solid: #f4f6fb;
 }
 
 [data-theme="dark"] {
@@ -99,6 +102,7 @@
 
   --pele-surface: rgba(255, 255, 255, 0.06);
   --pele-surface-alt: rgba(255, 255, 255, 0.10);
+  --glass-solid: #131923;
 }
 
 :root {
@@ -326,6 +330,12 @@ body {
 
 .mdv-content blockquote {
   border-left-color: color-mix(in srgb, var(--mdv-color-accent) 35%, transparent);
+}
+
+/* diagram edge labels: opaque (the line must not show through the text),
+   in a colour close to the translucent sheet */
+.mdv-mermaid .pele-edge-label rect {
+  fill: var(--glass-solid);
 }
 
 /* ---------- scrollbars: translucent thumbs, no track ---------- */
