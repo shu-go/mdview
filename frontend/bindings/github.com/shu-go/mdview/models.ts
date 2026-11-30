@@ -9,6 +9,17 @@ import * as markdown$0 from "./internal/markdown/models.js";
 import * as workspace$0 from "./internal/workspace/models.js";
 
 /**
+ * AboutInfo is shown in Settings > About.
+ */
+export interface AboutInfo {
+    "name": string;
+    "version": string;
+    "description": string;
+    "copyright": string;
+    "repository": string;
+}
+
+/**
  * InitState is returned to a window when its frontend starts.
  */
 export interface InitState {

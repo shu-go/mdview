@@ -7,6 +7,7 @@ export {
 };
 
 export type {
+    AboutInfo,
     InitState,
     OpenResult,
     RecentList,

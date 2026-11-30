@@ -46,24 +46,28 @@ function dialog(title: string, body: HTMLElement, footer: HTMLElement[], header?
   return { root, close };
 }
 
-const repositoryURL = 'https://github.com/shu-go/mdview';
-const copyright = '© 2026 Shuhei Kubota';
-
-/** The About tab of the settings dialog: repository and copyright. */
+/**
+ * The About tab of the settings dialog. Name, version, description and
+ * copyright come from build/config.yml (App.About), the one place they are kept.
+ */
 function aboutPanel(status: (m: string, err?: boolean) => void): HTMLElement {
+  const name = h('span', { class: 'mdv-about-name-text', text: 'mdview' });
+  const version = h('span', { class: 'mdv-about-version' });
+  const description = h('div', { class: 'mdv-about-description' });
   // a button, not <a href>: the WebView must not navigate; OpenURL opens the browser
-  const link = h('button', { class: 'mdv-about-link', type: 'button', text: repositoryURL, title: 'Open in the browser' });
+  const link = h('button', { class: 'mdv-about-link', type: 'button', title: 'Open in the browser' });
+  const copyright = h('div', { class: 'mdv-about-copyright' });
   link.addEventListener('click', () => {
-    api.OpenURL(repositoryURL).catch((e) => status(errMessage(e), true));
+    if (link.textContent) api.OpenURL(link.textContent).catch((e) => status(errMessage(e), true));
   });
-  return h(
-    'div',
-    { class: 'mdv-about' },
-    h('div', { class: 'mdv-about-name', text: 'mdview' }),
-    h('div', { class: 'mdv-about-description', text: 'A Markdown viewer' }),
-    link,
-    h('div', { class: 'mdv-about-copyright', text: copyright }),
-  );
+  void api.About().then((a) => {
+    name.textContent = a.name;
+    version.textContent = a.version;
+    description.textContent = a.description;
+    link.textContent = a.repository;
+    copyright.textContent = a.copyright;
+  });
+  return h('div', { class: 'mdv-about' }, h('div', { class: 'mdv-about-name' }, name, version), description, link, copyright);
 }
 
 /** The settings tab shown last (kept while the app runs). */

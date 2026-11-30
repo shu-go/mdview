@@ -1,11 +1,11 @@
 // Thin typed wrapper over the generated Go bindings and Wails events.
 import { Events } from '@wailsio/runtime';
 import * as Svc from '../bindings/github.com/shu-go/mdview/app';
-import type { InitState, OpenResult, RecentList, RenderResult, Settings, TabState } from '../bindings/github.com/shu-go/mdview/models';
+import type { AboutInfo, InitState, OpenResult, RecentList, RenderResult, Settings, TabState } from '../bindings/github.com/shu-go/mdview/models';
 import type { Snapshot, FileItem } from '../bindings/github.com/shu-go/mdview/internal/workspace/models';
 import type { Heading } from '../bindings/github.com/shu-go/mdview/internal/markdown/models';
 
-export type { InitState, OpenResult, RecentList, RenderResult, Settings, TabState, Snapshot, FileItem, Heading };
+export type { AboutInfo, InitState, OpenResult, RecentList, RenderResult, Settings, TabState, Snapshot, FileItem, Heading };
 
 export const api = Svc;
 

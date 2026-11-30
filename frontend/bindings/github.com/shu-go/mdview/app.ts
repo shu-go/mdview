@@ -22,6 +22,13 @@ import * as application$0 from "../../wailsapp/wails/v3/pkg/application/models.j
 import * as $models from "./models.js";
 
 /**
+ * About returns the product information from build/config.yml.
+ */
+export function About(): $CancellablePromise<$models.AboutInfo> {
+    return $Call.ByID(3743564870);
+}
+
+/**
  * ChooseCSSFile lets the user pick a stylesheet.
  */
 export function ChooseCSSFile(): $CancellablePromise<string> {

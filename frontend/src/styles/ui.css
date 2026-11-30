@@ -1239,8 +1239,17 @@ button {
 }
 
 .mdv-about-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 18px;
   font-weight: 600;
+}
+
+.mdv-about-version {
+  font-size: 13px;
+  font-weight: normal;
+  color: var(--mdv-color-muted);
 }
 
 .mdv-about-description,
