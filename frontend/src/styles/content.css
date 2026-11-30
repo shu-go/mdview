@@ -396,6 +396,13 @@
   height: auto;
 }
 
+/* edge labels: pele fills their box with --pele-bg, which is transparent so
+   the diagram sits on the page; paint the box so the line does not run
+   through the text */
+.mdv-mermaid .pele-edge-label rect {
+  fill: var(--mdv-color-bg);
+}
+
 .mdv-mermaid-source {
   text-align: left;
   font-family: var(--mdv-font-code);
