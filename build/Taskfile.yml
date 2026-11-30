@@ -235,6 +235,17 @@ tasks:
     cmds:
       - wails3 update build-assets -name "{{.APP_NAME}}" -binaryname "{{.APP_NAME}}" -config config.yml -dir .
 
+  stamp:version:
+    summary: Copies the files that carry the version into build/.stamped, with the version of the git tag
+    desc: |
+      The files in build/ keep version 0.0.0; the build and package tasks read
+      the copies in build/.stamped (git-ignored) instead, so a build does not
+      change the working tree.
+    dir: '{{.ROOT_DIR}}'
+    run: once
+    cmds:
+      - go run ./tools/stampversion -version "{{.NUMERIC_VERSION}}" -build build -out build/.stamped
+
   build:server:
     summary: Builds the application in server mode (no GUI, HTTP server only)
     desc: |
