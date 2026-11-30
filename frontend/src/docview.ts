@@ -7,6 +7,7 @@ import { errMessage, h } from './util';
 import { FootnotePopup } from './footnote';
 import { LinkPreview } from './linkpreview';
 import { applyInlineDiffs, type DiffDetail } from './inlinediff';
+import { codeText } from './codecopy';
 import { ScrollMarks } from './scrollmarks';
 
 export interface DocHost {
@@ -255,8 +256,7 @@ export class DocView {
     if (copy) {
       e.preventDefault();
       const pre = copy.closest('.mdv-code')?.querySelector('pre');
-      const text = (pre as HTMLElement | null)?.innerText ?? '';
-      navigator.clipboard.writeText(text.replace(/\n$/, '')).then(
+      navigator.clipboard.writeText(codeText(pre ?? null)).then(
         () => {
           copy.textContent = 'Copied';
           copy.classList.add('is-done');
