@@ -390,32 +390,73 @@ button {
   line-height: 1.6;
 }
 
+.mdv-sidebar-files-group + .mdv-sidebar-files-group {
+  margin-top: 2px;
+}
+
 .mdv-sidebar-files-group-title {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px 2px;
+  padding: 3px 8px 3px 4px;
   font-size: 11px;
-  color: var(--mdv-color-muted);
+  color: var(--mdv-color-group-fg);
+  background: var(--mdv-color-group-bg);
+  border-top: 1px solid var(--mdv-color-border);
   cursor: pointer;
 }
 
+.mdv-sidebar-files-group-title:hover {
+  background: var(--mdv-color-group-bg-hover);
+}
+
+/* chevron drawn with two borders: points down when open, right when collapsed */
+.mdv-sidebar-files-group-toggle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+
 .mdv-sidebar-files-group-toggle::before {
-  content: "▾";
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
 }
 
 .mdv-sidebar-files-group.is-collapsed .mdv-sidebar-files-group-toggle::before {
-  content: "▸";
+  transform: translateX(-2px) rotate(-45deg);
 }
 
+/* parent path (muted, shortened first) + last folder name */
 .mdv-sidebar-files-group-name {
   flex: 1;
   min-width: 0;
+  display: flex;
   white-space: nowrap;
+}
+
+.mdv-sidebar-files-group-name-parent,
+.mdv-sidebar-files-group-name-leaf {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.mdv-sidebar-files-group-name-parent {
+  flex: 0 1000 auto;
   direction: rtl; /* keep the end of long paths visible */
-  text-align: left;
+  color: var(--mdv-color-group-muted);
+}
+
+.mdv-sidebar-files-group-name-leaf {
+  flex: 0 1 auto;
+  padding-left: 2px;
 }
 
 .mdv-sidebar-files-group.is-collapsed .mdv-sidebar-files-list {

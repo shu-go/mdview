@@ -56,3 +56,10 @@ export function groupLabel(dir: string, root: string): string {
   return dir;
 }
 
+/** Splits a group label into its parent part (ending with the separator)
+ *  and the last folder name: "docs/sub/x" -> ["docs/sub/", "x"]. */
+export function splitLeaf(label: string): [string, string] {
+  const m = /^(.*[\\/])([^\\/]+)[\\/]?$/.exec(label);
+  return m ? [m[1], m[2]] : ['', label];
+}
+

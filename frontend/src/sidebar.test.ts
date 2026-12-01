@@ -1,6 +1,16 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { groupLabel } from './sidebar';
+import { groupLabel, splitLeaf } from './sidebar';
+
+describe('splitLeaf', () => {
+  it('splits off the last folder name', () => {
+    expect(splitLeaf('docs/sub/x')).toEqual(['docs/sub/', 'x']);
+    expect(splitLeaf('C:\\a\\docs2')).toEqual(['C:\\a\\', 'docs2']);
+    expect(splitLeaf('docs')).toEqual(['', 'docs']);
+    expect(splitLeaf('C:\\')).toEqual(['', 'C:\\']);
+    expect(splitLeaf('/')).toEqual(['', '/']);
+  });
+});
 
 describe('groupLabel', () => {
   it('shows paths relative to the opened folder', () => {

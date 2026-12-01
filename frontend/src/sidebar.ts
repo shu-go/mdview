@@ -3,9 +3,9 @@
 import type { FileItem, Heading, Snapshot } from './api';
 import { MIME_FILE } from './workbench';
 import { GrepPanel } from './grep';
-import { groupLabel, h } from './util';
+import { groupLabel, h, splitLeaf } from './util';
 
-export { groupLabel };
+export { groupLabel, splitLeaf };
 
 export type SidebarTab = 'files' | 'outline' | 'search';
 
@@ -182,11 +182,19 @@ export class Sidebar {
     const out: HTMLElement[] = [];
     for (const [dir, items] of groups) {
       const root = items.find((i) => i.root)?.root ?? '';
+      const [parent, leaf] = splitLeaf(groupLabel(dir, root));
       const title = h(
         'div',
         { class: 'mdv-sidebar-files-group-title', title: dir },
         h('span', { class: 'mdv-sidebar-files-group-toggle' }),
-        h('span', { class: 'mdv-sidebar-files-group-name', text: groupLabel(dir, root) }),
+        h(
+          'span',
+          { class: 'mdv-sidebar-files-group-name' },
+          // the parent is cut from its start (rtl); the trailing LRM keeps the
+          // final separator on the right
+          h('span', { class: 'mdv-sidebar-files-group-name-parent', text: parent ? parent + '‎' : '' }),
+          h('span', { class: 'mdv-sidebar-files-group-name-leaf', text: leaf }),
+        ),
       );
       const list = h('ul', { class: 'mdv-sidebar-files-list' });
       for (const it of items) {

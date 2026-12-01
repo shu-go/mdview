@@ -41,6 +41,11 @@
   --mdv-color-chrome-fg: #3b4048;
   --mdv-color-hover: rgba(0, 0, 0, 0.06);
   --mdv-color-selected: rgba(9, 105, 218, 0.12);
+  /* sidebar FILES group titles: last folder name in -fg, the path before it in -muted */
+  --mdv-color-group-bg: rgba(0, 0, 0, 0.05);
+  --mdv-color-group-bg-hover: rgba(0, 0, 0, 0.09);
+  --mdv-color-group-fg: var(--mdv-color-fg);
+  --mdv-color-group-muted: var(--mdv-color-muted);
   --mdv-color-code-bg: #f6f8fa;
   --mdv-color-inline-code-bg: rgba(175, 184, 193, 0.2);
   --mdv-color-quote: #656d76;
@@ -90,6 +95,10 @@
   --mdv-color-chrome-fg: #c9d1d9;
   --mdv-color-hover: rgba(255, 255, 255, 0.07);
   --mdv-color-selected: rgba(56, 139, 253, 0.2);
+  --mdv-color-group-bg: rgba(255, 255, 255, 0.07);
+  --mdv-color-group-bg-hover: rgba(255, 255, 255, 0.11);
+  --mdv-color-group-fg: var(--mdv-color-fg);
+  --mdv-color-group-muted: var(--mdv-color-muted);
   --mdv-color-code-bg: #161b22;
   --mdv-color-inline-code-bg: rgba(110, 118, 129, 0.4);
   --mdv-color-quote: #8d96a0;

@@ -49,7 +49,7 @@
          .mdv-sidebar-tabs > .mdv-sidebar-tab (-icon -label)   FILES / OUTLINE / SEARCH
          .mdv-sidebar-files          file list, grouped by directory
            .mdv-sidebar-files-group (.is-collapsed)
-             .mdv-sidebar-files-group-title (-toggle -name)
+             .mdv-sidebar-files-group-title (-toggle -name > -name-parent -name-leaf)
              .mdv-sidebar-files-list > .mdv-sidebar-files-item (.is-active .is-open .is-missing)
          .mdv-sidebar-outline        headings of the active document
            .mdv-sidebar-outline-item (.mdv-sidebar-outline-level-1 ... -6, .is-current)
