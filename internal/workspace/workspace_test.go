@@ -257,3 +257,66 @@ func TestWikiCandidates(t *testing.T) {
 		t.Errorf("outside folders: %q, want %q", got, want)
 	}
 }
+
+func TestPollRemoteFolder(t *testing.T) {
+	oldCheck, oldInterval := remoteCheck, PollInterval
+	remoteCheck, PollInterval = func(string) bool { return true }, 50*time.Millisecond
+	defer func() { remoteCheck, PollInterval = oldCheck, oldInterval }()
+
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "a.md"), "one")
+	r := &recorder{}
+	ws, err := New(r.doc, r.lst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	root, _, err := ws.OpenFolder(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ws.Get(filepath.Join(root, "a.md")); err != nil {
+		t.Fatal(err)
+	}
+	// stop the watcher so that only polling can notice changes
+	ws.mu.Lock()
+	for d := range ws.watched {
+		_ = ws.watcher.Remove(d)
+	}
+	ws.mu.Unlock()
+
+	write(t, filepath.Join(root, "sub", "b.md"), "")
+	waitFor(t, "new file listed by polling", func() bool {
+		for _, f := range ws.Snapshot().Files {
+			if f.Name == "b.md" {
+				return true
+			}
+		}
+		return false
+	})
+	time.Sleep(120 * time.Millisecond) // let the poll record a.md's stamp
+	write(t, filepath.Join(root, "a.md"), "two, longer")
+	waitFor(t, "document reloaded by polling", func() bool {
+		c, _ := ws.Get(filepath.Join(root, "a.md"))
+		return string(c.Current) == "two, longer"
+	})
+}
+
+func TestIsUnder(t *testing.T) {
+	sep := string(filepath.Separator)
+	root := filepath.VolumeName(os.TempDir()) + sep // "C:\" on Windows, "/" elsewhere
+	cases := []struct {
+		path, dir string
+		want      bool
+	}{
+		{root + "a.md", root, true}, // drive root ends with the separator
+		{root + "x" + sep + "a.md", root + "x", true},
+		{root + "xy" + sep + "a.md", root + "x", false},
+		{root + "x", root + "x", false},
+	}
+	for _, c := range cases {
+		if got := isUnder(c.path, c.dir); got != c.want {
+			t.Errorf("isUnder(%q, %q) = %v", c.path, c.dir, got)
+		}
+	}
+}

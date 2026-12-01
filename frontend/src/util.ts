@@ -50,8 +50,11 @@ export function errMessage(e: unknown): string {
 export function groupLabel(dir: string, root: string): string {
   if (!root) return dir;
   const sep = root.includes('\\') ? '\\' : '/';
+  // a drive root ("Z:\") ends with the separator
+  const strip = (s: string) => (s.length > 1 && s.endsWith(sep) ? s.slice(0, -1) : s);
+  root = strip(root);
   const base = root.split(/[\\/]/).filter(Boolean).pop() ?? root;
-  if (dir === root) return base;
+  if (strip(dir) === root) return base;
   if (dir.startsWith(root + sep)) return base + '/' + dir.slice(root.length + 1).split(/[\\/]/).join('/');
   return dir;
 }

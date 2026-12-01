@@ -130,6 +130,9 @@ type Workspace struct {
 	docs        map[string]*doc
 	files       map[string]bool            // explicitly opened files
 	folders     map[string]map[string]bool // folder -> markdown files found in it
+	dirs        map[string][]string        // folder -> its directories (watched)
+	remote      map[string]bool            // folder -> on a network volume (also polled)
+	done        chan struct{}
 	watcher     *fsnotify.Watcher
 	watched     map[string]bool
 	timers      map[string]*time.Timer
@@ -151,6 +154,9 @@ func New(onDocChanged func(path string), onListChanged func()) (*Workspace, erro
 		docs:    map[string]*doc{},
 		files:   map[string]bool{},
 		folders: map[string]map[string]bool{},
+		dirs:    map[string][]string{},
+		remote:  map[string]bool{},
+		done:    make(chan struct{}),
 		watcher: w,
 		watched: map[string]bool{},
 		timers:  map[string]*time.Timer{},
@@ -164,16 +170,22 @@ func New(onDocChanged func(path string), onListChanged func()) (*Workspace, erro
 		ws.onList = func() {}
 	}
 	go ws.loop()
+	go ws.pollLoop()
 	return ws, nil
 }
 
 // Close stops watching.
 func (ws *Workspace) Close() error {
 	ws.mu.Lock()
+	if ws.closed {
+		ws.mu.Unlock()
+		return nil
+	}
 	ws.closed = true
 	for _, t := range ws.timers {
 		t.Stop()
 	}
+	close(ws.done)
 	ws.mu.Unlock()
 	return ws.watcher.Close()
 }
@@ -226,9 +238,12 @@ func (ws *Workspace) OpenFolder(path string) (string, []string, error) {
 	if !st.IsDir() {
 		return "", nil, errors.New("not a directory: " + path)
 	}
-	found := scanFolder(path)
+	found, dirs := scanFolder(path)
+	remote := remoteCheck(path)
 	ws.mu.Lock()
 	ws.folders[path] = found
+	ws.dirs[path] = dirs
+	ws.remote[path] = remote
 	ws.refreshWatchesLocked()
 	ws.mu.Unlock()
 	ws.onList()
@@ -246,6 +261,8 @@ func (ws *Workspace) Remove(path string) {
 	ws.mu.Lock()
 	delete(ws.files, path)
 	delete(ws.folders, path)
+	delete(ws.dirs, path)
+	delete(ws.remote, path)
 	ws.refreshWatchesLocked()
 	ws.mu.Unlock()
 	ws.onList()
@@ -396,8 +413,11 @@ func (ws *Workspace) loadLocked(path string) (*doc, error) {
 	return d, nil
 }
 
-func scanFolder(root string) map[string]bool {
+// scanFolder returns the Markdown files under root and its directories
+// (root included), in one walk.
+func scanFolder(root string) (map[string]bool, []string) {
 	found := map[string]bool{}
+	var dirs []string
 	_ = filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
 		if err != nil {
 			if e != nil && e.IsDir() {
@@ -409,6 +429,7 @@ func scanFolder(root string) map[string]bool {
 			if p != root && skipDir(e.Name()) {
 				return filepath.SkipDir
 			}
+			dirs = append(dirs, p)
 			return nil
 		}
 		if IsMarkdown(p) { // folders list Markdown files only
@@ -416,32 +437,15 @@ func scanFolder(root string) map[string]bool {
 		}
 		return nil
 	})
-	return found
-}
-
-func folderDirs(root string) []string {
-	var dirs []string
-	_ = filepath.WalkDir(root, func(p string, e fs.DirEntry, err error) error {
-		if err != nil || !e.IsDir() {
-			if err != nil && e != nil && e.IsDir() {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if p != root && skipDir(e.Name()) {
-			return filepath.SkipDir
-		}
-		dirs = append(dirs, p)
-		return nil
-	})
-	return dirs
+	return found, dirs
 }
 
 // refreshWatchesLocked makes the watched directory set match what is needed:
-// the directories of loaded documents and all directories under folders.
-func (ws *Workspace) refreshWatchesLocked() {
+// the directories of loaded documents and all directories under folders. It
+// reports whether a directory started being watched.
+func (ws *Workspace) refreshWatchesLocked() bool {
 	if ws.closed {
-		return
+		return false
 	}
 	want := map[string]bool{}
 	for p := range ws.docs {
@@ -450,8 +454,8 @@ func (ws *Workspace) refreshWatchesLocked() {
 	for p := range ws.files {
 		want[filepath.Dir(p)] = true
 	}
-	for f := range ws.folders {
-		for _, d := range folderDirs(f) {
+	for _, ds := range ws.dirs {
+		for _, d := range ds {
 			want[d] = true
 		}
 	}
@@ -461,15 +465,18 @@ func (ws *Workspace) refreshWatchesLocked() {
 			delete(ws.watched, d)
 		}
 	}
+	added := false
 	for d := range want {
 		if !ws.watched[d] {
 			if err := ws.watcher.Add(d); err == nil {
 				ws.watched[d] = true
+				added = true
 			} else {
 				ws.watchErrors++
 			}
 		}
 	}
+	return added
 }
 
 func (ws *Workspace) loop() {
@@ -484,6 +491,106 @@ func (ws *Workspace) loop() {
 			if !ok {
 				return
 			}
+			// typically an overflow of the notification buffer (many changes
+			// at once, network shares): events were lost, so look again
+			ws.schedule("all", ws.rescanAll)
+		}
+	}
+}
+
+// rescanAll rescans every folder and re-reads every loaded document (only
+// actual changes are reported).
+func (ws *Workspace) rescanAll() {
+	ws.mu.Lock()
+	roots := make([]string, 0, len(ws.folders))
+	for f := range ws.folders {
+		roots = append(roots, f)
+	}
+	docs := make([]string, 0, len(ws.docs))
+	for p := range ws.docs {
+		docs = append(docs, p)
+	}
+	ws.mu.Unlock()
+	for _, r := range roots {
+		ws.rescan(r)
+	}
+	for _, p := range docs {
+		ws.reload(p)
+	}
+}
+
+// PollInterval is how often folders and documents on network volumes are
+// checked, as their change notifications are unreliable (missing, or not
+// sent for changes made by other machines).
+var PollInterval = 5 * time.Second
+
+// remoteCheck decides which paths are polled (replaced in tests).
+var remoteCheck = isRemote
+
+type fileStamp struct {
+	mod     time.Time
+	size    int64
+	missing bool
+}
+
+func stampOf(p string) fileStamp {
+	st, err := os.Stat(p)
+	if err != nil {
+		return fileStamp{missing: true}
+	}
+	return fileStamp{mod: st.ModTime(), size: st.Size()}
+}
+
+// pollLoop rescans the folders on network volumes and re-reads the loaded
+// documents there whose time stamp or size changed. A folder that takes long
+// to scan is polled less often (at most 10% of the time spent scanning).
+func (ws *Workspace) pollLoop() {
+	t := time.NewTicker(PollInterval)
+	defer t.Stop()
+	nextDue := map[string]time.Time{}
+	remoteDoc := map[string]bool{}
+	stamps := map[string]fileStamp{}
+	for {
+		select {
+		case <-ws.done:
+			return
+		case <-t.C:
+		}
+		ws.mu.Lock()
+		var roots, docs []string
+		for f, r := range ws.remote {
+			if r {
+				roots = append(roots, f)
+			}
+		}
+		for p := range ws.docs {
+			docs = append(docs, p)
+		}
+		ws.mu.Unlock()
+
+		now := time.Now()
+		for _, r := range roots {
+			if now.Before(nextDue[r]) {
+				continue
+			}
+			start := time.Now()
+			ws.rescan(r)
+			nextDue[r] = start.Add(max(PollInterval, 10*time.Since(start)))
+		}
+		for _, p := range docs {
+			r, ok := remoteDoc[p]
+			if !ok {
+				r = remoteCheck(filepath.Dir(p))
+				remoteDoc[p] = r
+			}
+			if !r {
+				continue
+			}
+			s := stampOf(p)
+			if prev, ok := stamps[p]; ok && prev != s {
+				ws.reload(p)
+			}
+			stamps[p] = s
 		}
 	}
 }
@@ -512,7 +619,7 @@ func (ws *Workspace) handle(ev fsnotify.Event) {
 	listed := IsMarkdown(path)
 	var roots []string
 	for f := range ws.folders {
-		if path == f || strings.HasPrefix(path, f+string(filepath.Separator)) {
+		if path == f || isUnder(path, f) { // f may end with a separator (drive root "Z:\")
 			roots = append(roots, f)
 		}
 	}
@@ -573,7 +680,7 @@ func (ws *Workspace) reload(path string) {
 }
 
 func (ws *Workspace) rescan(root string) {
-	found := scanFolder(root)
+	found, dirs := scanFolder(root)
 	ws.mu.Lock()
 	old, ok := ws.folders[root]
 	if !ok {
@@ -590,9 +697,15 @@ func (ws *Workspace) rescan(root string) {
 		}
 	}
 	ws.folders[root] = found
-	ws.refreshWatchesLocked()
+	ws.dirs[root] = dirs
+	added := ws.refreshWatchesLocked()
 	ws.mu.Unlock()
 	if !same {
 		ws.onList()
+	}
+	if added {
+		// files created in a new directory between the scan and the start of
+		// its watch sent no event: look once more
+		ws.schedule("folder:"+root, func() { ws.rescan(root) })
 	}
 }

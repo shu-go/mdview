@@ -19,5 +19,7 @@ describe('groupLabel', () => {
     expect(groupLabel('/home/u/docs/sub', '/home/u/docs')).toBe('docs/sub');
     expect(groupLabel('C:\\a\\docs2', 'C:\\a\\docs')).toBe('C:\\a\\docs2');
     expect(groupLabel('C:\\other', '')).toBe('C:\\other');
+    expect(groupLabel('Z:\\', 'Z:\\')).toBe('Z:');
+    expect(groupLabel('Z:\\sub\\x', 'Z:\\')).toBe('Z:/sub/x');
   });
 });
