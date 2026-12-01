@@ -222,3 +222,38 @@ func join(s []string) string {
 	}
 	return out
 }
+
+func TestWikiCandidates(t *testing.T) {
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "vault", "a.md"), "")
+	write(t, filepath.Join(dir, "vault", "sub", "b.md"), "")
+	write(t, filepath.Join(dir, "vault", "sub", "c.txt"), "")
+	write(t, filepath.Join(dir, "loose", "x.md"), "")
+	write(t, filepath.Join(dir, "loose", "y.md"), "")
+	write(t, filepath.Join(dir, "loose", "deeper", "z.md"), "")
+	ws, err := New(nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	vault, _, err := ws.OpenFolder(filepath.Join(dir, "vault"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := ws.OpenFolder(filepath.Join(vault, "sub")); err != nil { // nested: the outer folder wins
+		t.Fatal(err)
+	}
+
+	got := ws.WikiCandidates(filepath.Join(vault, "sub", "b.md"))
+	want := []string{filepath.Join(vault, "a.md"), filepath.Join(vault, "sub", "b.md")}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("in folder: %q, want %q", got, want)
+	}
+
+	loose := Canonical(filepath.Join(dir, "loose"))
+	got = ws.WikiCandidates(filepath.Join(loose, "x.md"))
+	want = []string{filepath.Join(loose, "x.md"), filepath.Join(loose, "y.md")}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("outside folders: %q, want %q", got, want)
+	}
+}

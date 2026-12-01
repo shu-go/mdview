@@ -64,6 +64,8 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
   platform = '';
   settings!: Settings;
   recent: RecentList = { files: [], folders: [] };
+  /** file paths of the last file list (see filesListed) */
+  private listedKey: string | undefined;
   layout = new Layout();
   activePaneId = this.layout.root.id;
   views = new Map<string, DocView>();
@@ -98,6 +100,7 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
     const sideTab = st.settings.sidebarTab;
     this.sidebar.show(sideTab === 'outline' || sideTab === 'search' ? sideTab : 'files', false);
     this.sidebar.setFiles(st.files as Snapshot);
+    this.filesListed(st.files as Snapshot);
     setCustomCSS(customCSS);
     this.setRecent(st.recent);
 
@@ -109,6 +112,7 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
       this.sidebar.setFiles(s);
       this.updateSidebarActive();
       this.sidebar.grepStale();
+      this.filesListed(s);
     });
     on<Settings>(Ev.settingsChanged, (s) => this.applySettings(s));
     on<string>(Ev.customCSS, (css) => setCustomCSS(css));
@@ -632,6 +636,23 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
 
   scrolled(view: DocView): void {
     if (view === this.activeView) this.sidebar.setCurrentHeading(view.currentHeading());
+  }
+
+  /** Wiki links are resolved against the file list: when files come or go,
+   *  documents with wiki links are rendered again. */
+  private filesListed(s: Snapshot): void {
+    const key = (s.files ?? []).map((f) => f.path).join('\n');
+    if (key === this.listedKey) return;
+    const first = this.listedKey === undefined;
+    this.listedKey = key;
+    if (first) return;
+    const visible = new Set(this.visibleViews());
+    for (const { tab } of this.layout.tabs()) {
+      const v = this.view(tab);
+      if (!v.content.querySelector('.mdv-wikilink')) continue;
+      if (visible.has(v)) void v.render();
+      else v.stale = true;
+    }
   }
 
   private docChanged(path: string): void {

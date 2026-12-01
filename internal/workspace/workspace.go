@@ -19,6 +19,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
+	"github.com/shu-go/mdview/internal/safepath"
 	"github.com/shu-go/mdview/internal/textenc"
 )
 
@@ -290,6 +291,54 @@ func (ws *Workspace) Snapshot() Snapshot {
 		return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 	})
 	return s
+}
+
+// WikiCandidates returns the Markdown files a wiki link in docPath may point
+// to: the files of the outermost opened folder that contains the document,
+// or else the Markdown files next to it (not in subfolders).
+func (ws *Workspace) WikiCandidates(docPath string) []string {
+	docPath = Canonical(docPath)
+	ws.mu.Lock()
+	root := ""
+	for f := range ws.folders {
+		if isUnder(docPath, f) && (root == "" || len(f) < len(root)) {
+			root = f
+		}
+	}
+	if root != "" {
+		files := make([]string, 0, len(ws.folders[root]))
+		for p := range ws.folders[root] {
+			files = append(files, p)
+		}
+		ws.mu.Unlock()
+		sort.Strings(files)
+		return files
+	}
+	ws.mu.Unlock()
+	dir := filepath.Dir(docPath)
+	if safepath.IsNetwork(dir) {
+		return nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var files []string
+	for _, e := range entries {
+		if !e.IsDir() && IsMarkdown(e.Name()) {
+			files = append(files, filepath.Join(dir, e.Name()))
+		}
+	}
+	return files
+}
+
+// isUnder reports whether path is inside dir (case-insensitive, as on
+// Windows and macOS).
+func isUnder(path, dir string) bool {
+	if len(path) <= len(dir) || !strings.EqualFold(path[:len(dir)], dir) {
+		return false
+	}
+	return os.IsPathSeparator(path[len(dir)]) || os.IsPathSeparator(dir[len(dir)-1])
 }
 
 // Get returns the contents of a document, loading it if needed.

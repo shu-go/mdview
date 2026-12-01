@@ -10,6 +10,7 @@ Go + [Wails v3](https://v3.wails.io/) 製の Markdown ビューアー（Windows 
 - less / lv ライクなキー操作、通常・正規表現検索
 - リンク先のプレビュー: 見出しや別の Markdown ファイルへのリンクを `Ctrl`＋ホバーでポップアップ表示
 - GitHub emoji、Mermaid（[pele](https://pele.run)）、Callouts、フロントマター、シンタックスハイライト
+- Obsidian 形式の wiki link（`[[ノート]]`、`[[ノート|表示名]]`、`[[ノート#見出し]]`）。開いたフォルダーの中からファイル名で探す
 - ライト / ダーク / システム配色、フォント・ズーム・本文幅、ユーザー CSS
 
 ## スクリーンショット

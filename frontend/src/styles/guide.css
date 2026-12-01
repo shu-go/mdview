@@ -111,6 +111,7 @@
      (-label -body)
    - Link preview (Ctrl + hover on a heading / local file link): .mdv-link-popup
      > .mdv-link-popup-title + .mdv-link-popup-body (.mdv-link-popup-error .mdv-link-popup-more)
+   - Wiki links ([[note]]): a.mdv-wikilink; not found: span.mdv-wikilink.is-unresolved
    - Task list: li > input[type="checkbox"] (drawn by this stylesheet)
    - Search hits: mark.mdv-search-hit (.is-current)
    - Diff: .mdv-diff-ins (added / changed block), .mdv-diff-del (removed block),

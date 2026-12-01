@@ -58,6 +58,14 @@
   content: "";
 }
 
+/* wiki link whose target file was not found */
+.mdv-content .mdv-wikilink.is-unresolved {
+  color: var(--mdv-color-muted);
+  text-decoration: underline dashed;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
 .mdv-content ul,
 .mdv-content ol {
   padding-left: 2em;

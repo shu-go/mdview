@@ -62,7 +62,7 @@ type parsed struct {
 	md     goldmark.Markdown
 }
 
-func newMarkdown(docDir string) goldmark.Markdown {
+func newMarkdown(docDir string, o options) goldmark.Markdown {
 	return goldmark.New(
 		goldmark.WithExtensions(
 			extension.GFM,
@@ -72,6 +72,9 @@ func newMarkdown(docDir string) goldmark.Markdown {
 		),
 		goldmark.WithParserOptions(
 			parser.WithAutoHeadingID(),
+			parser.WithInlineParsers(
+				util.Prioritized(wikiParser{resolve: o.wiki}, 199), // before the link parser (200)
+			),
 			parser.WithASTTransformers(
 				util.Prioritized(calloutTransformer{}, 100),
 				util.Prioritized(linkifyTransformer{}, 150),
@@ -85,17 +88,18 @@ func newMarkdown(docDir string) goldmark.Markdown {
 				util.Prioritized(calloutRenderer{}, 100),
 				util.Prioritized(frontMatterRenderer{}, 100),
 				util.Prioritized(diffRenderer{}, 100),
+				util.Prioritized(wikiRenderer{}, 100),
 			),
 		),
 	)
 }
 
-func parse(source []byte, docPath, idPrefix string) *parsed {
+func parse(source []byte, docPath, idPrefix string, o options) *parsed {
 	docDir := ""
 	if docPath != "" {
 		docDir = filepath.Dir(docPath)
 	}
-	md := newMarkdown(docDir)
+	md := newMarkdown(docDir, o)
 	raw, body, _ := splitFrontMatter(source)
 	pc := parser.NewContext(parser.WithIDs(newHeadingIDs(idPrefix)))
 	doc := md.Parser().Parse(text.NewReader(body), parser.WithContext(pc))
@@ -133,20 +137,21 @@ func (p *parsed) render(n ast.Node) string {
 }
 
 // Render renders source. docPath is used to resolve relative links and images.
-func Render(source []byte, docPath string) Result {
-	p := parse(source, docPath, "")
+func Render(source []byte, docPath string, opts ...Option) Result {
+	p := parse(source, docPath, "", collectOptions(opts))
 	return Result{HTML: finalize(p.render(p.doc), docPath), Headings: collectHeadings(p.doc, p.source)}
 }
 
 // RenderDiff renders source, marking top-level blocks that differ from base:
 // added blocks are wrapped in .mdv-diff-ins and removed ones (rendered from
 // base) are inserted wrapped in .mdv-diff-del.
-func RenderDiff(base, source []byte, docPath string) Result {
+func RenderDiff(base, source []byte, docPath string, opts ...Option) Result {
 	if bytes.Equal(base, source) {
-		return Render(source, docPath)
+		return Render(source, docPath, opts...)
 	}
-	oldP := parse(base, docPath, "mdv-del-")
-	newP := parse(source, docPath, "")
+	o := collectOptions(opts)
+	oldP := parse(base, docPath, "mdv-del-", o)
+	newP := parse(source, docPath, "", o)
 	changes := applyDiff(oldP, newP)
 	return Result{HTML: finalize(newP.render(newP.doc), docPath), Headings: collectHeadings(newP.doc, newP.source), Changes: changes}
 }

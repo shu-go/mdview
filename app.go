@@ -424,7 +424,7 @@ func (a *App) Render(path string, mode string) (RenderResult, error) {
 	case workspace.KindText:
 		r = markdown.RenderTextDiff(base, c.Current)
 	default:
-		r = markdown.RenderDiff(base, c.Current, path)
+		r = markdown.RenderDiff(base, c.Current, path, a.wikiOption(path))
 	}
 	return RenderResult{Path: path, HTML: r.HTML, Headings: r.Headings, Changes: r.Changes, Missing: c.Missing, Version: c.Version, Kind: kind}, nil
 }
@@ -459,7 +459,20 @@ func (a *App) Preview(path string) (string, error) {
 	if kind == workspace.KindText {
 		return markdown.RenderText(src).HTML, nil
 	}
-	return markdown.Render(src, path).HTML, nil
+	return markdown.Render(src, path, a.wikiOption(path)).HTML, nil
+}
+
+// wikiOption resolves the wiki links of docPath against the files of the
+// folder it belongs to (listed only when the document has a wiki link).
+func (a *App) wikiOption(docPath string) markdown.Option {
+	var cands []string
+	listed := false
+	return markdown.WithWiki(func(target string) string {
+		if !listed {
+			cands, listed = a.ws.WikiCandidates(docPath), true
+		}
+		return markdown.ResolveWiki(target, docPath, cands)
+	})
 }
 
 // Grep searches all files of the shared list.
