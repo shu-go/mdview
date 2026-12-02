@@ -64,10 +64,14 @@ export interface OpenResult {
 
 /**
  * RecentList holds the recently opened files and folders, newest first.
+ * Pinned entries are never pushed out and do not count towards recentMax.
+ * Stored in opening order; Recent() returns the pinned entries first.
  */
 export interface RecentList {
     "files": string[] | null;
     "folders": string[] | null;
+    "pinnedFiles": string[] | null;
+    "pinnedFolders": string[] | null;
 }
 
 /**

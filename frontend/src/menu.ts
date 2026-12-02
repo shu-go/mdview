@@ -8,8 +8,14 @@ export type MenuItem =
       detail?: string;
       title?: string;
       disabled?: boolean;
+      /** a pin at the left edge (shown on hover, or always when pinned); clicking it toggles without closing the menu */
+      pin?: { pinned: boolean; set: (pinned: boolean) => void };
     }
   | '-';
+
+// Static, trusted icon markup (no user data).
+const pinIcon =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><g transform="rotate(45 8 8)"><path d="M6.3 2.5v3.8L4 9h8L9.7 6.3V2.5z" fill="currentColor"/><path d="M5.2 2.2h5.6M8 9v5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></g></svg>';
 
 let open: HTMLElement | null = null;
 let onClosed: (() => void) | null = null;
@@ -26,7 +32,8 @@ export function closeMenu(): void {
 export function showMenu(items: MenuItem[], x: number, y: number, onClose?: () => void): void {
   closeMenu();
   onClosed = onClose ?? null;
-  const el = h('div', { class: 'mdv-menu', role: 'menu' });
+  const pins = items.some((it) => it !== '-' && it.pin);
+  const el = h('div', { class: `mdv-menu${pins ? ' has-pins' : ''}`, role: 'menu' });
   for (const it of items) {
     if (it === '-') {
       el.append(h('div', { class: 'mdv-menu-separator' }));
@@ -36,6 +43,25 @@ export function showMenu(items: MenuItem[], x: number, y: number, onClose?: () =
     if (it.detail === undefined) row.textContent = it.label;
     else row.append(h('span', { class: 'mdv-menu-item-label', text: it.label }), h('span', { class: 'mdv-menu-item-detail', text: it.detail }));
     if (it.title) row.title = it.title;
+    const pin = it.pin;
+    if (pin) {
+      const btn = h('span', { class: 'mdv-menu-item-pin', role: 'button' });
+      btn.innerHTML = pinIcon;
+      const show = () => {
+        row.classList.toggle('is-pinned', pin.pinned);
+        btn.title = pin.pinned ? 'Unpin' : 'Pin (keep in the list)';
+      };
+      show();
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pin.pinned = !pin.pinned;
+        show();
+        pin.set(pin.pinned);
+      });
+      row.prepend(btn);
+    } else if (pins) {
+      row.prepend(h('span', { class: 'mdv-menu-item-pin is-empty' }));
+    }
     row.addEventListener('click', () => {
       if (it.disabled) return;
       closeMenu();

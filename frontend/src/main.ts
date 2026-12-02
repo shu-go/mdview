@@ -63,7 +63,7 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
   winId = 0;
   platform = '';
   settings!: Settings;
-  recent: RecentList = { files: [], folders: [] };
+  recent: RecentList = { files: [], folders: [], pinnedFiles: [], pinnedFolders: [] };
   /** file paths of the last file list (see filesListed) */
   private listedKey: string | undefined;
   layout = new Layout();
@@ -148,7 +148,7 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
   }
 
   private setRecent(r: RecentList | null | undefined): void {
-    this.recent = { files: r?.files ?? [], folders: r?.folders ?? [] };
+    this.recent = { files: r?.files ?? [], folders: r?.folders ?? [], pinnedFiles: r?.pinnedFiles ?? [], pinnedFolders: r?.pinnedFolders ?? [] };
   }
 
   /**
@@ -821,12 +821,19 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
   }
 
   recentMenu(paneId: string, what: 'file' | 'folder', x: number, y: number, button: HTMLElement): void {
-    const list = (what === 'file' ? this.recent.files : this.recent.folders) ?? [];
+    const folder = what === 'folder';
+    const list = (folder ? this.recent.folders : this.recent.files) ?? [];
+    const pins = new Set((folder ? this.recent.pinnedFolders : this.recent.pinnedFiles) ?? []);
     const items: MenuItem[] = list.length
       ? list.map((p) => ({
           label: basename(p),
-          detail: what === 'file' ? dirname(p) : p,
+          detail: folder ? p : dirname(p),
           title: p,
+          // pinned entries stay in the list (pinned first from the next time the menu opens)
+          pin: {
+            pinned: pins.has(p),
+            set: (pinned: boolean) => void api.PinRecent(p, folder, pinned).catch((e) => this.statusMsg(errMessage(e), true)),
+          },
           run: () => {
             this.activatePane(paneId);
             void api.OpenRecent(p).then(

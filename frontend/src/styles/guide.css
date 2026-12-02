@@ -94,7 +94,9 @@
        About tab: .mdv-about > .mdv-about-name (-name-text .mdv-about-version), .mdv-about-description,
        .mdv-about-link (repository URL, a button), .mdv-about-copyright
    .mdv-menu > .mdv-menu-item        context menus and the recent files / folders menu
-                                     (.is-disabled; .mdv-menu-item-label / -detail for name + folder)
+                                     (.is-disabled; .mdv-menu-item-label / -detail for name + folder;
+                                     recent menu: .mdv-menu.has-pins, .mdv-menu-item-pin at the left,
+                                     shown on hover, always on .mdv-menu-item.is-pinned)
    .mdv-resize-edge                  invisible window resize grips
 
    GENERATED INSIDE .mdv-content

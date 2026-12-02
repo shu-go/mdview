@@ -170,7 +170,8 @@ export function OpenPaths(paths: string[] | null): $CancellablePromise<$models.O
 
 /**
  * OpenRecent opens an entry of the recent lists. An entry that no longer
- * exists is removed from the lists.
+ * exists is removed from the lists, unless it is pinned (a drive that is not
+ * connected now, a file being replaced).
  */
 export function OpenRecent(path: string): $CancellablePromise<$models.OpenResult> {
     return $Call.ByID(446169098, path);
@@ -199,6 +200,14 @@ export function PathKind(path: string): $CancellablePromise<string> {
 }
 
 /**
+ * PinRecent pins (or unpins) an entry of the recent files (folder=false) or
+ * folders. A pinned entry stays in the list however many others are opened.
+ */
+export function PinRecent(path: string, folder: boolean, pinned: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3746957735, path, folder, pinned);
+}
+
+/**
  * Preview renders a linked Markdown or text file for a hover popup. Unlike
  * Render it neither adds the file to the list nor watches it. Documents are
  * not trusted: network paths are refused (the path comes from a document link).
@@ -215,7 +224,8 @@ export function Quit(): $CancellablePromise<void> {
 }
 
 /**
- * Recent returns the recently opened files and folders, newest first.
+ * Recent returns the recently opened files and folders: pinned ones first,
+ * then newest first.
  */
 export function Recent(): $CancellablePromise<$models.RecentList> {
     return $Call.ByID(1709464214);

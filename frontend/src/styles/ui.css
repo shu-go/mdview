@@ -1139,6 +1139,49 @@ button {
   display: inline-block;
 }
 
+/* recent files / folders: a pin column at the left edge */
+.mdv-menu.has-pins .mdv-menu-item {
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+}
+
+.mdv-menu-item-pin {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+  border-radius: 3px;
+  color: var(--mdv-color-muted);
+  visibility: hidden;
+}
+
+.mdv-menu-item-pin svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mdv-menu-item:hover .mdv-menu-item-pin:not(.is-empty),
+.mdv-menu-item.is-pinned .mdv-menu-item-pin {
+  visibility: visible;
+}
+
+.mdv-menu-item:not(.is-pinned) .mdv-menu-item-pin {
+  opacity: 0.6;
+}
+
+.mdv-menu-item.is-pinned .mdv-menu-item-pin {
+  color: var(--mdv-color-accent);
+}
+
+.mdv-menu-item-pin:hover {
+  opacity: 1 !important;
+  background: var(--mdv-color-hover);
+}
+
 .mdv-menu-separator {
   height: 1px;
   margin: 4px 0;
