@@ -11,6 +11,7 @@ A Markdown viewer for Windows / macOS / Linux, built with Go and [Wails v3](http
 - Link preview: `Ctrl` + hover on a link to a heading or another Markdown file shows it in a popup
 - GitHub emoji, Mermaid (rendered with [pele](https://pele.run)), callouts, front matter, syntax highlighting
 - Obsidian-style wiki links (`[[note]]`, `[[note|label]]`, `[[note#heading]]`), looked up by file name in the opened folder
+- LaTeX math (`$...$`, `$$...$$`, `` ```math `` blocks) typeset with KaTeX
 - Light / dark / system color scheme, fonts, zoom, text width and a custom stylesheet
 
 ## Screenshots

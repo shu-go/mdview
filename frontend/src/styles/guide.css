@@ -112,8 +112,11 @@
    - Link preview (Ctrl + hover on a heading / local file link): .mdv-link-popup
      > .mdv-link-popup-title + .mdv-link-popup-body (.mdv-link-popup-error .mdv-link-popup-more)
    - Wiki links ([[note]]): a.mdv-wikilink; not found: span.mdv-wikilink.is-unresolved
+   - Math (KaTeX): span.mdv-math (inline $..$), .mdv-math.is-display ($$..$$, ```math);
+     inside .katex (colours follow the text). A formula KaTeX cannot read keeps
+     its source: .mdv-math.is-error (the reason in its title)
    - Task list: li > input[type="checkbox"] (drawn by this stylesheet)
-   - Search hits: mark.mdv-search-hit (.is-current)
+   - Search hits: mark.mdv-search-hit (.is-current); a matching formula: .mdv-math.mdv-search-hit
    - Diff: .mdv-diff-ins (added / changed block), .mdv-diff-del (removed block),
      .mdv-diff-ins.is-inline with ins.mdv-diff-word-ins / del.mdv-diff-word-del
    - Top-level blocks carry data-line="N" (source line).

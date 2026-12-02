@@ -68,6 +68,10 @@ func renderCodeBlock(w util.BufWriter, source []byte, node ast.Node, entering bo
 		_, _ = w.WriteString("</pre></div>\n")
 		return ast.WalkSkipChildren, nil
 	}
+	if lang == "math" {
+		writeDisplayMath(w, []byte(strings.TrimSpace(code)), lineAttr)
+		return ast.WalkSkipChildren, nil
+	}
 
 	label := lang
 	if label == "" {

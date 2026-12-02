@@ -34,4 +34,16 @@ describe('search', () => {
     // zero-length regex matches do not loop forever
     expect(highlight(root, buildPattern('x*', { regex: true, caseSensitive: false }))).toHaveLength(1);
   });
+
+  it('matches typeset formulas by their TeX source, in document order', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<p>pi <span class="mdv-math" data-tex="\\pi r^2"><span class="katex">πr2</span></span> pi</p>';
+    const hits = highlight(root, buildPattern('\\pi', { regex: false, caseSensitive: false }));
+    expect(hits.map((h) => h.className)).toEqual(['mdv-math mdv-search-hit']);
+    const all = highlight(root, buildPattern('pi', { regex: false, caseSensitive: false }));
+    expect(all.map((h) => h.tagName)).toEqual(['MARK', 'SPAN', 'MARK']);
+    unhighlight(root);
+    expect(root.querySelector('.mdv-search-hit')).toBeNull();
+    expect(root.querySelector('.katex')?.textContent).toBe('πr2');
+  });
 });

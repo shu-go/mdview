@@ -9,6 +9,7 @@ import { LinkPreview } from './linkpreview';
 import { applyInlineDiffs, type DiffDetail } from './inlinediff';
 import { codeText } from './codecopy';
 import { ScrollMarks } from './scrollmarks';
+import { renderMath, selectionWithTex } from './math';
 
 export interface DocHost {
   openLink(path: string, anchor: string, split: boolean): void;
@@ -81,6 +82,14 @@ export class DocView {
       { passive: true },
     );
     this.content.addEventListener('click', (e) => this.onClick(e));
+    // Copying typeset formulas gives their TeX source.
+    this.content.addEventListener('copy', (e) => {
+      const sel = window.getSelection();
+      const text = sel && e.clipboardData ? selectionWithTex(sel, this.content) : null;
+      if (text === null) return;
+      e.preventDefault();
+      e.clipboardData!.setData('text/plain', text);
+    });
     // Middle click on a link: open to the right, never let the webview navigate.
     this.content.addEventListener('mousedown', (e) => {
       if (e.button === 1 && (e.target as Element).closest?.('a')) e.preventDefault(); // no autoscroll
@@ -126,7 +135,7 @@ export class DocView {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return '';
     if (!this.content.contains(sel.getRangeAt(0).commonAncestorContainer)) return '';
-    return sel.toString();
+    return selectionWithTex(sel, this.content) ?? sel.toString();
   }
 
   get headings(): Heading[] {
@@ -197,7 +206,8 @@ export class DocView {
     }
     if (this.tab.diffMode !== 'off' && r.changes > 0) applyInlineDiffs(this.content, this.host.diffDetail());
     this.updateBanner();
-    await this.renderMermaid();
+    const [, mathErr] = await Promise.all([this.renderMermaid(), renderMath(this.content)]);
+    if (mathErr) this.host.status(mathErr, true);
     this.el.scrollTop = scroll;
     this.marksChanged();
     this.host.rendered(this);

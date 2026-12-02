@@ -74,6 +74,10 @@ func newMarkdown(docDir string, o options) goldmark.Markdown {
 			parser.WithAutoHeadingID(),
 			parser.WithInlineParsers(
 				util.Prioritized(wikiParser{resolve: o.wiki}, 199), // before the link parser (200)
+				util.Prioritized(mathInlineParser{}, 500),
+			),
+			parser.WithBlockParsers(
+				util.Prioritized(mathBlockParser{}, 750), // after fenced code (700)
 			),
 			parser.WithASTTransformers(
 				util.Prioritized(calloutTransformer{}, 100),
@@ -89,6 +93,7 @@ func newMarkdown(docDir string, o options) goldmark.Markdown {
 				util.Prioritized(frontMatterRenderer{}, 100),
 				util.Prioritized(diffRenderer{}, 100),
 				util.Prioritized(wikiRenderer{}, 100),
+				util.Prioritized(mathRenderer{}, 100),
 			),
 		),
 	)
@@ -213,6 +218,8 @@ func plainText(n ast.Node, source []byte) string {
 				}
 			}
 			return ast.WalkSkipChildren, nil
+		case *mathInline:
+			b.Write(t.source)
 		case *emojiast.Emoji:
 			if t.Value != nil && len(t.Value.Unicode) > 0 {
 				b.WriteString(string(t.Value.Unicode))

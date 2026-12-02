@@ -48,7 +48,7 @@ function textNodes(root: Node): Text[] {
       } else if (c.nodeType === Node.ELEMENT_NODE) {
         const el = c as Element;
         const tag = el.tagName.toLowerCase();
-        if (tag === 'svg' || tag === 'script' || tag === 'style' || el.classList.contains('mdv-code-header')) continue;
+        if (tag === 'svg' || tag === 'script' || tag === 'style' || el.classList.contains('mdv-code-header') || el.classList.contains('mdv-math')) continue;
         walk(el);
       }
     }
@@ -146,11 +146,17 @@ function decorate(root: Element, nodes: Text[], edit: TextEdit): void {
   }
 }
 
+/** The formulas of a block: blocks are paired only when these are the same
+ *  (formulas are not compared inside, a changed one keeps the whole block). */
+function mathKey(block: Element): string {
+  return Array.from(block.querySelectorAll('.mdv-math'), (m) => (m as HTMLElement).dataset.tex ?? m.textContent ?? '').join('\u0000');
+}
+
 /** A key so that only blocks of the same kind are compared. */
 function blockKind(block: Element): string {
   const el = block.firstElementChild;
   if (!el) return '';
-  const cls = ['mdv-code', 'mdv-callout', 'mdv-frontmatter', 'mdv-mermaid'].find((c) => el.classList.contains(c)) ?? '';
+  const cls = ['mdv-code', 'mdv-callout', 'mdv-frontmatter', 'mdv-mermaid', 'mdv-math'].find((c) => el.classList.contains(c)) ?? '';
   return `${el.tagName}.${cls}`;
 }
 
@@ -180,12 +186,13 @@ export function applyInlineDiffs(root: Element, detail: DiffDetail): number {
     const used = new Map<Element, Element>(); // removed block -> new block it was merged into
     for (const ins of inss) {
       const kind = blockKind(ins);
-      if (!kind || kind.endsWith('mdv-mermaid')) continue;
+      if (!kind || kind.endsWith('mdv-mermaid') || kind.endsWith('mdv-math')) continue;
+      const math = mathKey(ins);
       const newNodes = textNodes(ins);
       const newText = newNodes.map((t) => t.data).join('');
       let best: { del: Element; edit: TextEdit } | null = null;
       for (const del of dels) {
-        if (used.has(del) || blockKind(del) !== kind) continue;
+        if (used.has(del) || blockKind(del) !== kind || mathKey(del) !== math) continue;
         const oldText = textNodes(del).map((t) => t.data).join('');
         const edit = textEdit(oldText, newText, detail);
         if (edit.similarity >= MIN_SIMILARITY && (!best || edit.similarity > best.edit.similarity)) best = { del, edit };

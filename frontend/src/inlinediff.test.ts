@@ -47,6 +47,15 @@ describe('applyInlineDiffs', () => {
     );
   });
 
+  it('leaves formulas untouched and keeps a block with a changed formula whole', () => {
+    const same = doc(run('<p>area <span class="mdv-math">\\pi r^2</span> old</p>', '<p>area <span class="mdv-math">\\pi r^2</span> new</p>'));
+    expect(applyInlineDiffs(same, 'word')).toBe(1);
+    expect(same.querySelector('.mdv-math')!.innerHTML).toBe('\\pi r^2');
+    const changed = doc(run('<p>area <span class="mdv-math">\\pi r^2</span></p>', '<p>area <span class="mdv-math">2\\pi r</span></p>'));
+    expect(applyInlineDiffs(changed, 'word')).toBe(0);
+    expect(changed.querySelector('.mdv-diff-del')).not.toBeNull();
+  });
+
   it('keeps markup and works across text nodes', () => {
     const root = doc(run('<p>see <strong>bold text</strong> here</p>', '<p>see <strong>bold words</strong> here now</p>'));
     applyInlineDiffs(root, 'word');

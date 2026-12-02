@@ -15,6 +15,8 @@
    `javascript:` 等を除去する。`data-*` 属性は mdview が生成するものだけ許可し、
    Wails ランタイムの `data-wml-*`（ウィンドウ操作・イベント発火）は通さない。
 2. **Mermaid の SVG サニタイズ（DOMPurify, SVG プロファイル）**。
+   LaTeX 数式（KaTeX）は `trust: false`（`\href`・`\includegraphics` 等を無効）と
+   maxSize / maxExpand の制限付きで組版する。KaTeX は eval を使わず外部を読まないので CSP はそのまま。
 3. **CSP**: `script-src 'self'` などで、サニタイズ漏れがあってもインラインスクリプトを実行させない。
 4. **ローカルファイル配信** (`/_mdv/file`) は画像・動画・音声の拡張子に限定し、
    Windows ではドライブレター付きのパスのみ（UNC/デバイスパス拒否：NTLM 資格情報の漏洩防止）。

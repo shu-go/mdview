@@ -27,7 +27,9 @@ export function selectionQuery(text: string): string {
 
 /** Wraps all matches inside root in <mark class="mdv-search-hit">. */
 export function highlight(root: HTMLElement, re: RegExp): HTMLElement[] {
-  const nodes: Text[] = [];
+  // text nodes, and typeset formulas (matched against their TeX source and
+  // marked as a whole), in document order
+  const nodes: (Text | HTMLElement)[] = [];
   const skip = new Set(['SVG', 'svg', 'SCRIPT', 'STYLE']);
   const collect = (n: Node) => {
     for (let c = n.firstChild; c; c = c.nextSibling) {
@@ -36,6 +38,10 @@ export function highlight(root: HTMLElement, re: RegExp): HTMLElement[] {
       } else if (c.nodeType === Node.ELEMENT_NODE) {
         const el = c as Element;
         if (skip.has(el.tagName) || el.classList.contains('mdv-code-header') || el.classList.contains('mdv-mermaid-source')) continue;
+        if (el instanceof HTMLElement && el.dataset.tex !== undefined && el.classList.contains('mdv-math')) {
+          nodes.push(el);
+          continue;
+        }
         collect(el);
       }
     }
@@ -43,6 +49,14 @@ export function highlight(root: HTMLElement, re: RegExp): HTMLElement[] {
   collect(root);
   const hits: HTMLElement[] = [];
   for (const node of nodes) {
+    if (node instanceof HTMLElement) {
+      re.lastIndex = 0;
+      if (re.test(node.dataset.tex ?? '')) {
+        node.classList.add('mdv-search-hit');
+        hits.push(node);
+      }
+      continue;
+    }
     const text = node.nodeValue ?? '';
     re.lastIndex = 0;
     const ranges: [number, number][] = [];
@@ -81,6 +95,7 @@ export function unhighlight(root: HTMLElement): void {
     parents.add(p);
   });
   parents.forEach((p) => p.normalize());
+  root.querySelectorAll('.mdv-math.mdv-search-hit').forEach((m) => m.classList.remove('mdv-search-hit', 'is-current'));
 }
 
 export interface SearchTarget {

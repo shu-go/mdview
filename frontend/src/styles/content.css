@@ -424,6 +424,40 @@
   font-size: 85%;
 }
 
+/* ---------- math (KaTeX) ---------- */
+.mdv-math .katex {
+  font-size: 1.1em;
+}
+
+div.mdv-math.is-display,
+span.mdv-math.is-display {
+  display: block;
+  margin: 0 0 1em;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* $$..$$ within a paragraph */
+span.mdv-math.is-display {
+  margin: 0.25em 0;
+}
+
+.mdv-math.is-display .katex-display {
+  margin: 0.25em 0;
+}
+
+/* not typeset (KaTeX not loaded yet, or a formula it cannot read): the source */
+.mdv-math:not(:has(.katex)) {
+  font-family: var(--mdv-font-code);
+  font-size: 85%;
+  white-space: pre-wrap;
+}
+
+.mdv-math.is-error {
+  color: var(--mdv-color-diff-del-bar);
+  cursor: help;
+}
+
 /* ---------- callouts ---------- */
 .mdv-callout {
   --mdv-callout-color: var(--mdv-callout-note);

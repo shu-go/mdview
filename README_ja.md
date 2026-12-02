@@ -11,6 +11,7 @@ Go + [Wails v3](https://v3.wails.io/) 製の Markdown ビューアー（Windows 
 - リンク先のプレビュー: 見出しや別の Markdown ファイルへのリンクを `Ctrl`＋ホバーでポップアップ表示
 - GitHub emoji、Mermaid（[pele](https://pele.run)）、Callouts、フロントマター、シンタックスハイライト
 - Obsidian 形式の wiki link（`[[ノート]]`、`[[ノート|表示名]]`、`[[ノート#見出し]]`）。開いたフォルダーの中からファイル名で探す
+- LaTeX 数式（`$...$`、`$$...$$`、`` ```math `` ブロック）を KaTeX で表示
 - ライト / ダーク / システム配色、フォント・ズーム・本文幅、ユーザー CSS
 
 ## スクリーンショット

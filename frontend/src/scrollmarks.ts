@@ -58,7 +58,7 @@ export function collectSpans(scroller: HTMLElement, content: HTMLElement): MarkS
     const kind: MarkKind = el.classList.contains('mdv-diff-del') ? 'del' : el.classList.contains('is-inline') ? 'mod' : 'ins';
     spans.push(span(el, kind));
   }
-  for (const el of Array.from(content.querySelectorAll('mark.mdv-search-hit'))) {
+  for (const el of Array.from(content.querySelectorAll('.mdv-search-hit'))) {
     spans.push(span(el, el.classList.contains('is-current') ? 'current' : 'hit'));
   }
   return spans;
