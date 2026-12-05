@@ -242,11 +242,20 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
     this.wrapButton = sbButton('Text file: wrap long lines (Alt+Z)', 'toggle-wrap', statusIcons.wrap);
     this.sb.zoom.title = 'Zoom (click to reset: Ctrl+0)';
     this.sb.zoom.addEventListener('click', () => this.run('zoom-reset', null));
+    const baselineButton = sbButton(
+      'Use the current content as the diff baseline (B)\nDouble-click: all open files in this window',
+      'set-baseline',
+      statusIcons.baseline,
+    );
+    baselineButton.addEventListener('dblclick', () => {
+      this.run('set-baseline-all', null);
+      this.focusDoc();
+    });
     const controls = h(
       'span',
       { class: 'mdv-statusbar-controls' },
       this.diffSelect,
-      sbButton('Use the current content as the diff baseline (B)', 'set-baseline', statusIcons.baseline),
+      baselineButton,
       h('span', { class: 'mdv-statusbar-separator' }),
       this.wrapButton,
       sbButton('Narrower text column ( ( )', 'narrower', statusIcons.narrower),
@@ -1055,6 +1064,12 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
           void api.SetBaseline(t.path);
           this.statusMsg('Baseline set to the current content');
         }
+        return;
+      }
+      case 'set-baseline-all': {
+        const paths = [...new Set(this.layout.tabs().map((x) => x.tab.path))];
+        for (const p of paths) void api.SetBaseline(p);
+        if (paths.length) this.statusMsg(`Baseline set for all ${paths.length} open file${paths.length === 1 ? '' : 's'}`);
         return;
       }
       case 'reload': {
