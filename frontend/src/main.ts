@@ -938,7 +938,11 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
   }
 
   focusDoc(force = false): void {
-    if (!force && this.search.isOpen && document.activeElement === this.search.input) return;
+    const active = document.activeElement;
+    if (!force && this.search.isOpen && active === this.search.input) return;
+    // Leaving a text field (search, grep, ...): turn the IME off so that the
+    // pager keys work right away (Windows; a no-op elsewhere).
+    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) api.IMEOff().catch(() => {});
     this.activeView?.el.focus({ preventScroll: true });
   }
 

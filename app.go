@@ -143,6 +143,14 @@ func callerWindow(ctx context.Context) application.Window {
 	return nil
 }
 
+// IMEOff turns the input method of the calling window off (Windows only), so
+// that pager keys work right after leaving a text field.
+func (a *App) IMEOff(ctx context.Context) {
+	if w := callerWindow(ctx); w != nil {
+		imeOff(uintptr(w.NativeWindow()))
+	}
+}
+
 // NewWindow creates a window. paths are opened, tabs adopted, once its
 // frontend calls Init. bounds (DIP) positions it when non-nil.
 func (a *App) newWindow(paths []string, tabs []TabState, bounds *application.Rect) *application.WebviewWindow {

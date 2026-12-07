@@ -95,6 +95,14 @@ export function HandleSecondInstance(data: application$0.SecondInstanceData): $C
 }
 
 /**
+ * IMEOff turns the input method of the calling window off (Windows only), so
+ * that pager keys work right after leaving a text field.
+ */
+export function IMEOff(): $CancellablePromise<void> {
+    return $Call.ByID(492041887);
+}
+
+/**
  * Init returns the initial state of the calling window.
  */
 export function Init(): $CancellablePromise<$models.InitState> {
