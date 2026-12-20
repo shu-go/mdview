@@ -128,7 +128,7 @@ type doc struct {
 type Workspace struct {
 	mu          sync.Mutex
 	docs        map[string]*doc
-	files       map[string]bool            // explicitly opened files
+	files       map[string]bool            // explicitly opened files; true: opened on its own, false: opened while a folder containing it was open (removed with it)
 	folders     map[string]map[string]bool // folder -> markdown files found in it
 	dirs        map[string][]string        // folder -> its directories (watched)
 	remote      map[string]bool            // folder -> on a network volume (also polled)
@@ -214,14 +214,16 @@ func (ws *Workspace) OpenFile(path string) (string, error) {
 		ws.mu.Unlock()
 		return "", err // not listed: binary, too large, unreadable
 	}
-	added := !ws.files[path]
-	ws.files[path] = true
+	_, listed := ws.files[path]
+	if !listed {
+		ws.files[path] = !ws.inFolderLocked(path)
+	}
 	ws.refreshWatchesLocked()
 	ws.mu.Unlock()
 	if err != nil {
 		return "", err
 	}
-	if added {
+	if !listed {
 		ws.onList()
 	}
 	return path, nil
@@ -255,12 +257,32 @@ func (ws *Workspace) OpenFolder(path string) (string, []string, error) {
 	return path, files, nil
 }
 
-// Remove removes a file or folder from the list.
+// inFolderLocked reports whether path is inside an opened folder.
+func (ws *Workspace) inFolderLocked(path string) bool {
+	for f := range ws.folders {
+		if isUnder(path, f) {
+			return true
+		}
+	}
+	return false
+}
+
+// Remove removes a file or folder from the list. With a folder go the files in
+// it that were opened after it, unless another opened folder contains them;
+// files opened before any folder containing them stay.
 func (ws *Workspace) Remove(path string) {
 	path = Canonical(path)
 	ws.mu.Lock()
 	delete(ws.files, path)
+	_, isFolder := ws.folders[path]
 	delete(ws.folders, path)
+	if isFolder {
+		for p, own := range ws.files {
+			if !own && isUnder(p, path) && !ws.inFolderLocked(p) {
+				delete(ws.files, p)
+			}
+		}
+	}
 	delete(ws.dirs, path)
 	delete(ws.remote, path)
 	ws.refreshWatchesLocked()

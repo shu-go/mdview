@@ -320,3 +320,50 @@ func TestIsUnder(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoveFolderWithOpenedFiles(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "root")
+	sub := filepath.Join(root, "sub")
+	for _, p := range []string{"root/before.md", "root/after.md", "root/after.txt", "root/sub/nested.md", "rootother/x.md"} {
+		write(t, filepath.Join(dir, p), "x")
+	}
+	ws, err := New(nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	open := func(p string) {
+		t.Helper()
+		if _, err := ws.OpenFile(filepath.Join(dir, p)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	openFolder := func(p string) {
+		t.Helper()
+		if _, _, err := ws.OpenFolder(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(what, want string) {
+		t.Helper()
+		var names []string
+		for _, f := range ws.Snapshot().Files {
+			names = append(names, f.Name)
+		}
+		if join(names) != want {
+			t.Errorf("%s: files = %v, want %s", what, names, want)
+		}
+	}
+
+	open("root/before.md")
+	openFolder(root)
+	openFolder(sub)
+	for _, p := range []string{"root/before.md", "root/after.md", "root/after.txt", "root/sub/nested.md", "rootother/x.md"} {
+		open(p)
+	}
+	ws.Remove(root)
+	check("outer folder removed", "before.md nested.md x.md")
+	ws.Remove(sub)
+	check("inner folder removed", "before.md x.md")
+}
