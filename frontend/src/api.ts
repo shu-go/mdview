@@ -12,6 +12,7 @@ export const api = Svc;
 export const Ev = {
   docChanged: 'doc:changed',
   filesChanged: 'files:changed',
+  filesRemoved: 'files:removed',
   settingsChanged: 'settings:changed',
   customCSS: 'customcss:changed',
   recentChanged: 'recent:changed',
@@ -21,6 +22,12 @@ export const Ev = {
 
 export function on<T>(name: string, cb: (data: T) => void): () => void {
   return Events.On(name, (ev: { data: unknown }) => cb(ev.data as T));
+}
+
+export interface FilesRemovedEvent {
+  path: string;
+  /** folders still open */
+  folders: string[] | null;
 }
 
 export interface OpenPathsEvent {

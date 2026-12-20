@@ -31,6 +31,20 @@ export function samePath(a: string, b: string, caseInsensitive: boolean): boolea
   return caseInsensitive ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
+/** Whether path is inside dir (case-insensitive, like isUnder in Go). */
+export function isUnder(path: string, dir: string): boolean {
+  const p = path.toLowerCase();
+  const d = dir.toLowerCase();
+  // a drive root ("Z:\") ends with the separator
+  return p.length > d.length && p.startsWith(d) && (/[\\/]$/.test(d) || /[\\/]/.test(p[d.length]));
+}
+
+/** Whether removing a file or folder from the list takes path with it:
+ *  not when a folder that is still open contains it. */
+export function isRemovedWith(path: string, removed: string, openFolders: string[]): boolean {
+  return (path === removed || isUnder(path, removed)) && !openFolders.some((f) => isUnder(path, f));
+}
+
 export function isEditableTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
   return t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT';

@@ -25,6 +25,7 @@ import (
 const (
 	EvDocChanged      = "doc:changed"      // string path
 	EvFilesChanged    = "files:changed"    // workspace.Snapshot
+	EvFilesRemoved    = "files:removed"    // FilesRemovedEvent
 	EvSettingsChanged = "settings:changed" // Settings
 	EvCustomCSS       = "customcss:changed"
 	EvOpenPaths       = "open:paths"  // OpenPathsEvent, targeted
@@ -43,6 +44,13 @@ type TabState struct {
 type OpenPathsEvent struct {
 	Target uint     `json:"target"`
 	Paths  []string `json:"paths"`
+}
+
+// FilesRemovedEvent tells every window that the user removed a file or folder
+// from the list, so it closes the tabs of the removed files.
+type FilesRemovedEvent struct {
+	Path    string   `json:"path"`
+	Folders []string `json:"folders"` // folders still open: files in them keep their tabs
 }
 
 // TabReceiveEvent asks a window to adopt a tab dropped at a screen position.
@@ -409,8 +417,12 @@ func (a *App) OpenFolderDialog(ctx context.Context) (OpenResult, error) {
 // Files returns the shared file list.
 func (a *App) Files() workspace.Snapshot { return a.ws.Snapshot() }
 
-// RemoveFromList removes a file or folder from the shared list.
-func (a *App) RemoveFromList(path string) { a.ws.Remove(path) }
+// RemoveFromList removes a file or folder from the shared list; the windows
+// close the tabs of the removed files.
+func (a *App) RemoveFromList(path string) {
+	a.ws.Remove(path)
+	a.app.Event.Emit(EvFilesRemoved, FilesRemovedEvent{Path: workspace.Canonical(path), Folders: a.ws.Snapshot().Folders})
+}
 
 // Render renders a document. mode is "off", "initial" or "baseline".
 func (a *App) Render(path string, mode string) (RenderResult, error) {

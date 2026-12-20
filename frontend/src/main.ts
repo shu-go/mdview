@@ -10,7 +10,7 @@ import highlightCSS from './styles/highlight.css?raw';
 import guideCSS from './styles/guide.css?raw';
 
 import { Window as WailsWindow } from '@wailsio/runtime';
-import { api, Ev, on, type FileItem, type OpenPathsEvent, type OpenResult, type RecentList, type Settings, type Snapshot, type TabReceiveEvent } from './api';
+import { api, Ev, on, type FileItem, type FilesRemovedEvent, type OpenPathsEvent, type OpenResult, type RecentList, type Settings, type Snapshot, type TabReceiveEvent } from './api';
 import { DocView, type DocHost } from './docview';
 import { Layout, newTab, type DiffMode, type PaneNode, type Side, type Tab } from './layout';
 import { Sidebar, icons, type SidebarHost } from './sidebar';
@@ -23,7 +23,7 @@ import { installNavigationGuard } from './navguard';
 import appIconUrl from './assets/appicon.png';
 import type { DiffDetail } from './inlinediff';
 import { Workbench, type DragTab, type DropTarget, type WorkbenchHost } from './workbench';
-import { basename, dirname, errMessage, h, isEditableTarget } from './util';
+import { basename, dirname, errMessage, h, isEditableTarget, isRemovedWith } from './util';
 
 const builtinCSS = [guideCSS, tokensCSS, uiCSS, contentCSS, highlightCSS].join('\n\n');
 
@@ -113,6 +113,10 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
       this.updateSidebarActive();
       this.sidebar.grepStale();
       this.filesListed(s);
+    });
+    on<FilesRemovedEvent>(Ev.filesRemoved, (e) => {
+      const gone = this.layout.tabs().filter(({ tab }) => isRemovedWith(tab.path, e.path, e.folders ?? []));
+      this.closeTabs(gone.map(({ tab }) => tab.id));
     });
     on<Settings>(Ev.settingsChanged, (s) => this.applySettings(s));
     on<string>(Ev.customCSS, (css) => setCustomCSS(css));
@@ -486,8 +490,15 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
   }
 
   closeTab(tabId: string): void {
-    this.layout.removeTab(tabId);
-    this.views.delete(tabId);
+    this.closeTabs([tabId]);
+  }
+
+  private closeTabs(tabIds: string[]): void {
+    if (tabIds.length === 0) return;
+    for (const id of tabIds) {
+      this.layout.removeTab(id);
+      this.views.delete(id);
+    }
     const last = this.layout.tabs().length === 0;
     if (last && this.settings.lastTabAction === 'close') {
       void WailsWindow.Close();
