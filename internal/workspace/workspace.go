@@ -128,7 +128,7 @@ type doc struct {
 type Workspace struct {
 	mu          sync.Mutex
 	docs        map[string]*doc
-	files       map[string]bool            // explicitly opened files; true: opened on its own, false: opened while a folder containing it was open (removed with it)
+	files       map[string]bool            // explicitly opened files
 	folders     map[string]map[string]bool // folder -> markdown files found in it
 	dirs        map[string][]string        // folder -> its directories (watched)
 	remote      map[string]bool            // folder -> on a network volume (also polled)
@@ -214,16 +214,14 @@ func (ws *Workspace) OpenFile(path string) (string, error) {
 		ws.mu.Unlock()
 		return "", err // not listed: binary, too large, unreadable
 	}
-	_, listed := ws.files[path]
-	if !listed {
-		ws.files[path] = !ws.inFolderLocked(path)
-	}
+	added := !ws.files[path]
+	ws.files[path] = true
 	ws.refreshWatchesLocked()
 	ws.mu.Unlock()
 	if err != nil {
 		return "", err
 	}
-	if !listed {
+	if added {
 		ws.onList()
 	}
 	return path, nil
@@ -267,9 +265,9 @@ func (ws *Workspace) inFolderLocked(path string) bool {
 	return false
 }
 
-// Remove removes a file or folder from the list. With a folder go the files in
-// it that were opened after it, unless another opened folder contains them;
-// files opened before any folder containing them stay.
+// Remove removes a file or folder from the list. With a folder go all
+// opened files in it, whether opened before or after it, unless another opened
+// folder contains them.
 func (ws *Workspace) Remove(path string) {
 	path = Canonical(path)
 	ws.mu.Lock()
@@ -277,8 +275,8 @@ func (ws *Workspace) Remove(path string) {
 	_, isFolder := ws.folders[path]
 	delete(ws.folders, path)
 	if isFolder {
-		for p, own := range ws.files {
-			if !own && isUnder(p, path) && !ws.inFolderLocked(p) {
+		for p := range ws.files {
+			if isUnder(p, path) && !ws.inFolderLocked(p) {
 				delete(ws.files, p)
 			}
 		}

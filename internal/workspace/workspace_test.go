@@ -363,7 +363,7 @@ func TestRemoveFolderWithOpenedFiles(t *testing.T) {
 		open(p)
 	}
 	ws.Remove(root)
-	check("outer folder removed", "before.md nested.md x.md")
+	check("outer folder removed", "nested.md x.md")
 	ws.Remove(sub)
-	check("inner folder removed", "before.md x.md")
+	check("inner folder removed", "x.md")
 }
