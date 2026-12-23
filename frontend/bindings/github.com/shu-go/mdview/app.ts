@@ -67,6 +67,15 @@ export function ExportCSS(css: string): $CancellablePromise<string> {
 }
 
 /**
+ * FileClosed is called when the user closed a file with the keyboard: unless a
+ * tab of any window still shows it, it leaves the shared list (files found in
+ * an opened folder stay).
+ */
+export function FileClosed(path: string): $CancellablePromise<void> {
+    return $Call.ByID(474715407, path);
+}
+
+/**
  * Files returns the shared file list.
  */
 export function Files(): $CancellablePromise<workspace$0.Snapshot> {
@@ -247,7 +256,8 @@ export function Reload(path: string): $CancellablePromise<void> {
 }
 
 /**
- * RemoveFromList removes a file or folder from the shared list.
+ * RemoveFromList removes a file or folder from the shared list; the windows
+ * close the tabs of the removed files.
  */
 export function RemoveFromList(path: string): $CancellablePromise<void> {
     return $Call.ByID(79688433, path);
@@ -272,6 +282,13 @@ export function SaveSettings(s: $models.Settings): $CancellablePromise<$models.S
  */
 export function SetBaseline(path: string): $CancellablePromise<void> {
     return $Call.ByID(1179254316, path);
+}
+
+/**
+ * SetOpenFiles records the files shown in the tabs of the calling window.
+ */
+export function SetOpenFiles(paths: string[] | null): $CancellablePromise<void> {
+    return $Call.ByID(733604734, paths);
 }
 
 /**

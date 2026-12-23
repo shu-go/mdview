@@ -74,5 +74,6 @@ UI は WebView2 の CDP（`MDVIEW_REMOTE_DEBUG_PORT`）と実マウス/キー操
 | A25 | 文字コード自動判別（Markdown・テキスト共通） | ✅ | BOM（UTF-8 / UTF-16）→ UTF-8 → それ以外は Shift_JIS（CP932）。NUL を含むファイルと 32 MB 超は開かない。全ファイル検索も変換後の文字列で検索 |
 | A33 | 検索欄などの入力欄から文書へ戻るとき IME をオフ（Windows） | ✅ | `focusDoc` で直前のフォーカスが input / textarea なら `App.IMEOff` を呼ぶ。Go 側はウィンドウのフォーカス子ウィンドウ（WebView2 は別プロセス）の既定 IME ウィンドウへ `WM_IME_CONTROL` / `IMC_SETOPENSTATUS` = 0 を送る。他 OS は何もしない |
 | A34 | Remove folder で、個別に開いた中のファイルも一覧から外す | ✅ | テキストファイルや下の階層のファイルも対象。フォルダーより先に開いていたファイルも外す。入れ子で開いた別のフォルダーに含まれるファイルは、そのフォルダーを外すまで残す。外したファイルを開いているタブは全ウィンドウで閉じる（Remove from list も同じ。`files:removed` イベント）。最後のタブが閉じたときのウィンドウは設定「After the last tab」に従う |
+| A35 | キー操作（`q` / `Ctrl+W`）で閉じたファイルを FILES から外す | ✅ | どのウィンドウのどのタブでも開いていないときだけ。開いたフォルダーの一覧に含まれるファイルは残す（フォルダー内でも、個別に開いたテキストファイルなど一覧に含まれないものは外す）。×ボタン・中クリック・メニューで閉じたときは残す。各ウィンドウが開いているファイルを `SetOpenFiles` で Go に知らせ、`FileClosed` で判定 |
 
 前提: Go + Wails v3 / Windows・macOS・Linux（UI 実機確認は Windows のみ）

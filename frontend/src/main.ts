@@ -66,6 +66,9 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
   recent: RecentList = { files: [], folders: [], pinnedFiles: [], pinnedFolders: [] };
   /** file paths of the last file list (see filesListed) */
   private listedKey: string | undefined;
+  /** open files last reported to Go, and the calls doing so (see reportOpenFiles) */
+  private reportedKey: string | undefined;
+  private reporting: Promise<void> = Promise.resolve();
   layout = new Layout();
   activePaneId = this.layout.root.id;
   views = new Map<string, DocView>();
@@ -422,7 +425,20 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
     // drop views of closed tabs
     const live = new Set(this.layout.tabs().map((x) => x.tab.id));
     for (const id of [...this.views.keys()]) if (!live.has(id)) this.views.delete(id);
+    void this.reportOpenFiles();
     this.activeChanged();
+  }
+
+  /** Tells Go which files the tabs show. One call after the other, as
+   *  concurrent calls may arrive in any order. */
+  private reportOpenFiles(): Promise<void> {
+    const paths = [...new Set(this.layout.tabs().map((x) => x.tab.path))];
+    const key = paths.join('\n');
+    if (key !== this.reportedKey) {
+      this.reportedKey = key;
+      this.reporting = this.reporting.then(() => api.SetOpenFiles(paths)).catch(() => undefined);
+    }
+    return this.reporting;
   }
 
   /** Updates everything that depends on the active tab. */
@@ -493,21 +509,30 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
     this.closeTabs([tabId]);
   }
 
-  /** byKey: closed with a key (q / Ctrl+W), the only way that may minimise the window. */
+  /** byKey: closed with a key (q / Ctrl+W), the only way that may minimise the
+   *  window and takes files no longer open in any window off the list. */
   private closeTabs(tabIds: string[], byKey = false): void {
     if (tabIds.length === 0) return;
+    const paths = tabIds.map((id) => this.layout.findTab(id)?.tab.path);
     for (const id of tabIds) {
       this.layout.removeTab(id);
       this.views.delete(id);
     }
+    // finished before the window closes, which would cut the calls off
+    let done: Promise<unknown> = Promise.resolve();
+    if (byKey) {
+      done = this.reportOpenFiles()
+        .then(() => Promise.all(paths.map((p) => p && api.FileClosed(p))))
+        .catch((e) => this.statusMsg(errMessage(e), true));
+    }
     const last = this.layout.tabs().length === 0;
     if (last && this.settings.lastTabAction === 'close') {
-      void WailsWindow.Close();
+      void done.then(() => WailsWindow.Close());
       return;
     }
     this.renderAll();
     this.focusDoc();
-    if (last && this.settings.lastTabAction === 'minimize') void this.closeOrStay(byKey);
+    if (last && this.settings.lastTabAction === 'minimize') void done.then(() => this.closeOrStay(byKey));
   }
 
   /** lastTabAction "minimize": only the last window stays (minimised if closed with a key); others close. */

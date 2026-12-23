@@ -321,6 +321,48 @@ func TestIsUnder(t *testing.T) {
 	}
 }
 
+func TestCloseFile(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "root")
+	for _, p := range []string{"root/a.md", "root/b.txt", "c.md"} {
+		write(t, filepath.Join(dir, p), "x")
+	}
+	rec := &recorder{}
+	ws, err := New(rec.doc, rec.lst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.Close()
+	for _, p := range []string{"root/a.md", "root/b.txt", "c.md"} {
+		if _, err := ws.OpenFile(filepath.Join(dir, p)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, _, err := ws.OpenFolder(root); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ close, want string }{
+		{"root/a.md", "c.md a.md b.txt"}, // found in the folder: stays
+		{"root/b.txt", "c.md a.md"},      // in the folder, but not listed by it
+		{"c.md", "a.md"},
+		{"c.md", "a.md"},
+	} {
+		ws.CloseFile(filepath.Join(dir, c.close))
+		var names []string
+		for _, f := range ws.Snapshot().Files {
+			names = append(names, f.Name)
+		}
+		if join(names) != c.want {
+			t.Errorf("closed %s: files = %v, want %s", c.close, names, c.want)
+		}
+	}
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	if rec.list != 6 { // 3 files and a folder opened, 2 files dropped
+		t.Errorf("list changes = %d, want 6", rec.list)
+	}
+}
+
 func TestRemoveFolderWithOpenedFiles(t *testing.T) {
 	dir := t.TempDir()
 	root := filepath.Join(dir, "root")

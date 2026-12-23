@@ -288,6 +288,27 @@ func (ws *Workspace) Remove(path string) {
 	ws.onList()
 }
 
+// CloseFile takes a file that was opened by itself off the list. A file found
+// in an opened folder stays listed.
+func (ws *Workspace) CloseFile(path string) {
+	path = Canonical(path)
+	ws.mu.Lock()
+	drop := ws.files[path]
+	for _, found := range ws.folders {
+		if found[path] {
+			drop = false
+		}
+	}
+	if drop {
+		delete(ws.files, path)
+		ws.refreshWatchesLocked()
+	}
+	ws.mu.Unlock()
+	if drop {
+		ws.onList()
+	}
+}
+
 // Snapshot returns the file list: opened files plus files found in folders,
 // sorted by directory then name.
 func (ws *Workspace) Snapshot() Snapshot {

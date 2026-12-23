@@ -48,6 +48,20 @@ func TestOpenLinkRefusesNetworkPaths(t *testing.T) {
 	}
 }
 
+func TestIsOpen(t *testing.T) {
+	a := &App{
+		openFiles:    map[uint][]string{1: {"a", "b"}, 9: {"closed"}},
+		pendingPaths: map[uint][]string{2: {"c"}},
+		pendingTabs:  map[uint][]TabState{3: {{Path: "d"}}},
+	}
+	// window 9 is gone: a late report of it does not count
+	for path, want := range map[string]bool{"a": true, "b": true, "c": true, "d": true, "e": false, "closed": false} {
+		if got := a.isOpen(path, []uint{1, 2, 3}); got != want {
+			t.Errorf("isOpen(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
+
 func TestOpenPathsBinary(t *testing.T) {
 	ws, err := workspace.New(nil, nil)
 	if err != nil {

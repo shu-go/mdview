@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -104,6 +105,7 @@ type App struct {
 	lastActive   uint
 	pendingPaths map[uint][]string
 	pendingTabs  map[uint][]TabState
+	openFiles    map[uint][]string // window -> files shown in its tabs
 	cssStamp     time.Time
 	recent       RecentList
 }
@@ -116,6 +118,7 @@ func NewApp() *App {
 		settingsPath: p,
 		pendingPaths: map[uint][]string{},
 		pendingTabs:  map[uint][]TabState{},
+		openFiles:    map[uint][]string{},
 	}
 	a.recent = loadRecent(a.recentPath())
 	return a
@@ -210,6 +213,7 @@ func (a *App) newWindow(paths []string, tabs []TabState, bounds *application.Rec
 		a.mu.Lock()
 		delete(a.pendingPaths, id)
 		delete(a.pendingTabs, id)
+		delete(a.openFiles, id)
 		if a.lastActive == id {
 			a.lastActive = 0
 		}
@@ -315,6 +319,13 @@ func (a *App) Init(ctx context.Context) InitState {
 	// Open the command line paths here rather than in a separate call from the
 	// frontend: one round trip less before the first document shows.
 	st.Opened = a.OpenPaths(paths)
+	if st.WindowID != 0 { // until the window reports its tabs itself
+		open := slices.Clone(st.Opened.Files)
+		for _, t := range st.Tabs {
+			open = append(open, t.Path)
+		}
+		a.setOpenFiles(st.WindowID, open)
+	}
 	st.Files = a.ws.Snapshot()
 	st.Recent = a.Recent()
 	return st
@@ -422,6 +433,46 @@ func (a *App) Files() workspace.Snapshot { return a.ws.Snapshot() }
 func (a *App) RemoveFromList(path string) {
 	a.ws.Remove(path)
 	a.app.Event.Emit(EvFilesRemoved, FilesRemovedEvent{Path: workspace.Canonical(path), Folders: a.ws.Snapshot().Folders})
+}
+
+// SetOpenFiles records the files shown in the tabs of the calling window.
+func (a *App) SetOpenFiles(ctx context.Context, paths []string) {
+	if w := callerWindow(ctx); w != nil {
+		a.setOpenFiles(w.ID(), paths)
+	}
+}
+
+func (a *App) setOpenFiles(window uint, paths []string) {
+	a.mu.Lock()
+	a.openFiles[window] = paths
+	a.mu.Unlock()
+}
+
+// FileClosed is called when the user closed a file with the keyboard: unless a
+// tab of any window still shows it, it leaves the shared list (files found in
+// an opened folder stay).
+func (a *App) FileClosed(path string) {
+	var windows []uint
+	for _, w := range a.windowsExcept(0) {
+		windows = append(windows, w.ID())
+	}
+	if !a.isOpen(path, windows) {
+		a.ws.CloseFile(path)
+	}
+}
+
+// isOpen reports whether one of the windows shows the file or is about to
+// (a new window whose frontend has not started yet).
+func (a *App) isOpen(path string, windows []uint) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, id := range windows {
+		if slices.Contains(a.openFiles[id], path) || slices.Contains(a.pendingPaths[id], path) ||
+			slices.ContainsFunc(a.pendingTabs[id], func(t TabState) bool { return t.Path == path }) {
+			return true
+		}
+	}
+	return false
 }
 
 // Render renders a document. mode is "off", "initial" or "baseline".
