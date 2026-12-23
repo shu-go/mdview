@@ -493,7 +493,8 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
     this.closeTabs([tabId]);
   }
 
-  private closeTabs(tabIds: string[]): void {
+  /** byKey: closed with a key (q / Ctrl+W), the only way that may minimise the window. */
+  private closeTabs(tabIds: string[], byKey = false): void {
     if (tabIds.length === 0) return;
     for (const id of tabIds) {
       this.layout.removeTab(id);
@@ -506,14 +507,14 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
     }
     this.renderAll();
     this.focusDoc();
-    if (last && this.settings.lastTabAction === 'minimize') void this.minimiseOrClose();
+    if (last && this.settings.lastTabAction === 'minimize') void this.closeOrStay(byKey);
   }
 
-  /** lastTabAction "minimize": only the last window stays (minimised); others close. */
-  private async minimiseOrClose(): Promise<void> {
+  /** lastTabAction "minimize": only the last window stays (minimised if closed with a key); others close. */
+  private async closeOrStay(minimise: boolean): Promise<void> {
     const n = await api.WindowCount().catch(() => 1);
     if (n > 1) void WailsWindow.Close();
-    else void WailsWindow.Minimise();
+    else if (minimise) void WailsWindow.Minimise();
   }
 
   /** A tab of this window was taken by another window. */
@@ -1103,7 +1104,7 @@ class Controller implements WorkbenchHost, DocHost, SidebarHost {
       }
       case 'close-tab': {
         const t = this.activeTab;
-        if (t) this.closeTab(t.id);
+        if (t) this.closeTabs([t.id], true);
         return;
       }
       case 'next-tab':

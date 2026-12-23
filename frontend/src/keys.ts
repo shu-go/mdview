@@ -36,7 +36,7 @@ export const bindings: Binding[] = [
   { keys: ['r', 'R', 'C-r', 'F5'], cmd: 'reload', help: 'Reload from disk' },
   { keys: ['v', 'C-S-E', 'C-S-e'], cmd: 'editor', help: 'Open in the external editor' },
   { keys: ['='], cmd: 'info', help: 'Show file information' },
-  { keys: ['q', 'C-w'], cmd: 'close-tab', help: 'Close tab' },
+  { keys: ['q', 'C-w'], cmd: 'close-tab', help: 'Close tab (the last one can minimize the window: see Settings)' },
   { keys: ['t', 'C-Tab', 'C-PageDown'], cmd: 'next-tab', help: 'Next tab' },
   { keys: ['T', 'C-S-Tab', 'C-PageUp'], cmd: 'prev-tab', help: 'Previous tab' },
   { keys: ['C-1', 'C-2', 'C-3', 'C-4', 'C-5', 'C-6', 'C-7', 'C-8', 'C-9'], cmd: 'goto-tab', help: 'Go to tab 1-8 (Ctrl+9: last tab)', display: 'C-1 … C-9' },

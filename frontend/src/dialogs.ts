@@ -124,8 +124,8 @@ export function openSettings(current: Settings, exportCSS: () => void, status: (
           key: 'lastTabAction',
           label: 'After the last tab',
           kind: 'select',
-          options: [['close', 'Close the window'], ['minimize', 'Minimize the window'], ['keep', 'Keep the window open']],
-          hint: 'What happens to the window when its last tab is closed. Minimize applies to the last window only; other windows close.',
+          options: [['close', 'Close the window'], ['minimize', 'Minimize the window (q / Ctrl+W only)'], ['keep', 'Keep the window open']],
+          hint: 'What happens to the window when its last tab is closed. Minimize applies to the last window when the tab is closed with q or Ctrl+W; closed in another way, the window stays open. Other windows close.',
         },
         {
           key: 'editorCommand',
